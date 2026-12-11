@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Canelita</title>
+<meta name="claude:search" content="Canelita es una web para el móvil que enseña un número de glucosa en grande junto a un león 3D de estilo chibi. El león cambia de postura, de expresión y de animación según el número esté estable, subiendo, bajando, alto o bajo. Tiene fondo blanco, diseño minimalista y dos botones arriba para la fuente de datos y los rangos. Mascota virtual tipo Tamagotchi o Pou.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Canelita">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+  :root { --accent:#1f9d55; --ink:#0f0f10; --soft:#8e8e93; --line:#ececee; --fill:#f5f5f7; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html,body { height:100%; margin:0; }
+  body { font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+         color:var(--ink); background:#fff; display:flex; flex-direction:column; overflow:hidden;
+         -webkit-font-smoothing:antialiased; -webkit-user-select:none; user-select:none;
+         padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 18px 0 22px; }
+  header h1 { font-size:16px; margin:0; font-weight:600; letter-spacing:-.01em; }
+  .tools { display:flex; align-items:center; gap:8px; }
+  .tool { height:38px; border-radius:999px; border:1px solid var(--line); background:#fff; display:inline-flex; align-items:center;
+          justify-content:center; gap:7px; font-size:13px; font-weight:600; padding:0 14px 0 11px; box-shadow:0 1px 2px rgba(0,0,0,.04);
+          transition:background .15s, transform .15s; }
+  .tool:active { background:var(--fill); transform:scale(.97); }
+  .tool svg { width:17px; height:17px; flex:none; }
+  .tool.icon { width:38px; padding:0; }
+  .tool .dot { width:7px; height:7px; border-radius:50%; background:var(--soft); flex:none; }
+  .tool.live .dot { background:#1f9d55; box-shadow:0 0 0 3px rgba(31,157,85,.16); }
+  .tool.demo .dot { background:#d99a00; box-shadow:0 0 0 3px rgba(217,154,0,.16); }
+  .reading { text-align:center; padding:14px 22px 0; }
+  .num { font-size:clamp(76px,24vw,118px); font-weight:600; line-height:.95; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
+  .unit { font-size:13px; color:var(--soft); font-weight:500; margin-top:6px; letter-spacing:.04em; }
+  .meta { display:inline-flex; align-items:center; gap:8px; margin-top:14px; padding:7px 15px 7px 11px; border-radius:999px;
+          color:var(--accent); background:color-mix(in srgb, var(--accent) 9%, #fff); transition:color .6s, background .6s; }
+  .heart { width:17px; height:17px; flex:none; animation:beat 1.4s infinite; }
+  @keyframes beat { 0%,100%{transform:scale(1)} 14%{transform:scale(1.18)} 28%{transform:scale(1)} 42%{transform:scale(1.1)} }
+  .state { font-size:15px; font-weight:600; }
+  .arrow { font-size:17px; font-weight:600; line-height:1; }
+  .arrow:empty { display:none; }
+  /* dónde cae el valor dentro de tus rangos */
+  .gauge { position:relative; display:flex; gap:3px; width:min(240px,62vw); height:5px; margin:16px auto 0; }
+  .gauge i { height:100%; border-radius:3px; min-width:4px; opacity:.28; }
+  .gauge i:nth-child(1) { background:#6a3d78; } .gauge i:nth-child(2) { background:#3a5f98; } .gauge i:nth-child(3) { background:#2f9d55; opacity:.38; }
+  .gauge i:nth-child(4) { background:#c2542a; } .gauge i:nth-child(5) { background:#9d342c; }
+  .gauge b { position:absolute; top:50%; width:13px; height:13px; margin:-6.5px 0 0 -6.5px; border-radius:50%; background:var(--accent);
+             border:2.5px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.25); transition:left .8s cubic-bezier(.3,.9,.3,1), background .6s; }
+  .time { font-size:13px; color:var(--soft); margin-top:12px; font-variant-numeric:tabular-nums; }
+  .stage { flex:1; position:relative; min-height:0; }
+  .stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation; }
+  .halo { position:absolute; inset:0; pointer-events:none; transition:background .8s;
+          background:radial-gradient(closest-side at 50% 55%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 76%); }
+  .zzz { position:absolute; left:62%; top:20%; width:0; height:0; z-index:2; pointer-events:none; color:var(--soft); font-weight:600; }
+  .zzz span { position:absolute; opacity:0; animation:zzz 3.6s infinite ease-out; }
+  .zzz span:nth-child(1) { font-size:18px; }
+  .zzz span:nth-child(2) { font-size:24px; animation-delay:1.2s; }
+  .zzz span:nth-child(3) { font-size:30px; animation-delay:2.4s; }
+  @keyframes zzz { 0%{opacity:0; transform:translate(0,0)} 20%{opacity:.9} 100%{opacity:0; transform:translate(34px,-70px)} }
+  .captions { padding:2px 22px 8px; text-align:center; }
+  .bubble { font-size:15px; color:var(--soft); font-weight:500; }
+  .notice { margin:10px auto 0; max-width:340px; font-size:13px; font-weight:500; line-height:1.35; color:var(--ink);
+            background:var(--fill); border-radius:14px; padding:10px 14px; }
+  .notice:empty { display:none; }
+  .cta { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:12px; }
+  .cta .go { height:48px; padding:0 26px; border-radius:999px; border:0; background:var(--ink); color:#fff; font-size:15px; font-weight:600;
+             box-shadow:0 8px 22px rgba(0,0,0,.16); }
+  .cta .go:active { transform:scale(.97); }
+  .cta .link { border:0; background:none; color:var(--soft); font-size:13px; font-weight:500; padding:8px 12px; }
+  .legal { text-align:center; font-size:10.5px; line-height:1.45; color:#b4b4b9; padding:4px 22px 10px; margin:0; }
+  dialog { border:0; border-radius:24px; background:#fff; color:var(--ink); font:inherit; -webkit-user-select:auto; user-select:auto;
+           width:min(92vw,380px); padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.18); }
+  dialog::backdrop { background:rgba(0,0,0,.28); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  dialog h2 { margin:0 0 6px; font-size:19px; font-weight:600; letter-spacing:-.01em; }
+  dialog p { margin:0 0 14px; font-size:13px; line-height:1.4; color:var(--soft); }
+  label { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:10px 0; font-size:14px; font-weight:500; }
+  input, select { font:inherit; font-size:16px; padding:10px 12px; border:0; border-radius:12px;
+                  background:var(--fill); color:var(--ink); min-width:0; outline-color:var(--ink); }
+  input[type=number] { width:96px; text-align:right; font-variant-numeric:tabular-nums; }
+  label.col { flex-direction:column; align-items:stretch; gap:6px; }
+  label .sw { width:10px; height:10px; border-radius:50%; margin-right:8px; display:inline-block; }
+  .row { display:flex; gap:10px; margin-top:18px; }
+  .row button { flex:1; font-weight:600; font-size:15px; padding:13px; border-radius:14px; border:0; background:var(--fill); }
+  .row button.go { background:var(--ink); color:#fff; }
+  .err { color:#c0392b; font-weight:500; font-size:13px; min-height:18px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .grid button { padding:12px 4px; border-radius:12px; border:0; background:var(--fill); font-size:13px; font-weight:600; }
+  .grid button:active { background:var(--line); }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="brand">Canelita</h1>
+  <div class="tools">
+    <button class="tool" id="btnSource" aria-label="Fuente de la glucosa"><span class="dot"></span><span id="chip">Conectar</span></button>
+    <button class="tool icon" id="btnRanges" aria-label="Rangos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
+  </div>
+</header>
+
+<section class="reading" aria-live="polite">
+  <div class="num" id="num">–</div>
+  <div class="unit">mg/dL</div>
+  <div class="meta">
+    <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 4.5 6.3 4.5c2 0 3.6 1 5.7 3.2 2.1-2.2 3.7-3.2 5.7-3.2 3.7 0 5.4 3.9 3.9 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    <span class="state" id="state">Sin valor</span>
+    <span class="arrow" id="arrow"></span>
+  </div>
+  <div class="gauge" id="gauge" hidden><i></i><i></i><i></i><i></i><i></i><b id="gaugeDot"></b></div>
+  <div class="time" id="time"></div>
+</section>
+
+<main class="stage">
+  <div class="halo"></div>
+  <canvas id="scene"></canvas>
+  <div class="zzz" id="zzz" hidden><span>z</span><span>z</span><span>z</span></div>
+</main>
+<div class="captions">
+  <div class="bubble" id="bubble"></div>
+  <div class="notice" id="notice"></div>
+  <div class="cta" id="cta" hidden>
+    <button class="go" id="ctaConnect">Conectar sensor</button>
+    <button class="link" id="ctaDemo">Ver una demo con números inventados</button>
+  </div>
+</div>
+<p class="legal">Canelita acompaña. Para decidir, mira la app de tu sensor.<br>León 3D creado con Meshy AI (CC BY 4.0).</p>
+
+<dialog id="dlgSource">
+  <h2>Fuente de la glucosa</h2>
+  <p id="srcHelp"></p>
+  <label>Sensor
+    <select id="srcMode">
+      <option value="libre">FreeStyle Libre</option>
+      <option value="dexcom">Dexcom</option>
+      <option value="nightscout">Nightscout</option>
+      <option value="demo">Demo (números inventados)</option>
+    </select>
+  </label>
+  <div id="srcSensor">
+    <label class="col"><span id="srcUserLabel">Correo</span>
+      <input id="srcUser" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+    </label>
+    <label class="col">Contraseña
+      <input id="srcPass" type="password" autocomplete="current-password">
+    </label>
+  </div>
+  <div id="srcNs">
+    <label class="col">Dirección de Nightscout
+      <input id="nsUrl" type="url" inputmode="url" placeholder="https://tu-sitio.ejemplo.com" autocomplete="off">
+    </label>
+    <label class="col">Token de solo lectura (opcional)
+      <input id="nsToken" type="text" autocomplete="off" autocapitalize="off">
+    </label>
+  </div>
+  <div class="err" id="srcErr"></div>
+  <div class="row"><button data-close>Cancelar</button><button class="go" id="srcSave">Guardar</button></div>
+</dialog>
+
+<dialog id="dlgRanges">
+  <h2>Tus rangos</h2>
+  <p>Deciden cómo se comporta la mascota. No sustituyen los de tu sensor. En mg/dL.</p>
+  <label><span><i class="sw" style="background:#6a3d78"></i>Muy baja</span> <input type="number" id="rVeryLow" inputmode="numeric"></label>
+  <label><span><i class="sw" style="background:#3a5f98"></i>Baja</span> <input type="number" id="rLow" inputmode="numeric"></label>
+  <label><span><i class="sw" style="background:#c2542a"></i>Alta</span> <input type="number" id="rHigh" inputmode="numeric"></label>
+  <label><span><i class="sw" style="background:#9d342c"></i>Muy alta</span> <input type="number" id="rVeryHigh" inputmode="numeric"></label>
+  <div class="err" id="rngErr"></div>
+  <div class="row"><button data-close>Cancelar</button><button class="go" id="rngSave">Guardar</button></div>
+</dialog>
+
+<dialog id="dlgAnims">
+  <h2>Animaciones</h2>
+  <p>Toca una para verla. Al terminar, la mascota vuelve a guiarse por la glucosa.</p>
+  <div class="grid" id="animGrid"></div>
+  <div class="row"><button data-close>Cerrar</button></div>
+</dialog>
+
+<script>
+// Móviles antiguos (iPhone con iOS anterior a 16.4): no entienden la forma de cargar el 3D. Se avisa en vez de quedarse en blanco.
+if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap')))
+  document.getElementById('notice').textContent = 'Este navegador es antiguo y no puede mostrar a Canelita. Actualiza el móvil (en iPhone, iOS 16.4 o posterior).';
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* ---------- almacenamiento (puede fallar: siempre con try/catch) ---------- */
+const store = {
+  get(key, fallback) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+};
+
+/* ---------- lógica de glucosa ---------- */
+const DEFAULT_RANGES = { veryLow: 54, low: 70, high: 180, veryHigh: 250 };
+const MAX_GAP_MIN = 15;    // la lectura anterior tiene que ser reciente para calcular flecha
+const STALE_MIN = 15;      // a partir de aquí el valor se avisa como antiguo
+
+const STATES = {
+  'estable':   { label: 'Estable',   color: '#2f7a45', bg: '#cfeedd', say: 'Todo tranquilo' },
+  'en-rango':  { label: 'En rango',  color: '#2f7a45', bg: '#c6f0cf', say: '¡De vuelta en rango!' },
+  'subiendo':  { label: 'Subiendo',  color: '#b86a22', bg: '#ffe6bf', say: 'Va subiendo…' },
+  'bajando':   { label: 'Bajando',   color: '#3d6d8c', bg: '#d3e8f8', say: 'Va bajando…' },
+  'alta':      { label: 'Alta',      color: '#c2542a', bg: '#ffd4b5', say: 'Está alta' },
+  'muy-alta':  { label: 'Muy alta',  color: '#9d342c', bg: '#ffbcb0', say: 'Muy alta. Mira tu sensor' },
+  'baja':      { label: 'Baja',      color: '#3a5f98', bg: '#ccd9ff', say: 'Está baja' },
+  'muy-baja':  { label: 'Muy baja',  color: '#6a3d78', bg: '#dcc6f0', say: 'Muy baja. Mira tu sensor' },
+  'sin-valor': { label: 'Sin valor', color: '#7a6657', bg: '#e6e0d6', say: 'No tengo ningún valor' },
+};
+
+function zoneFor(v, r) {
+  if (v <= r.veryLow) return 'muy-baja';
+  if (v >= r.veryHigh) return 'muy-alta';
+  if (v <= r.low) return 'baja';
+  if (v >= r.high) return 'alta';
+  return 'in';
+}
+function arrowFromRate(rate) {
+  if (rate == null) return '';
+  if (rate >= 2) return '↑';
+  if (rate >= 1) return '↗';
+  if (rate <= -2) return '↓';
+  if (rate <= -1) return '↘';
+  return '→';
+}
+function stateKey(value, rate, ranges, previousZone) {
+  const zone = zoneFor(value, ranges);
+  if (zone !== 'in') return { zone, key: zone };
+  if (previousZone && previousZone !== 'in') return { zone, key: 'en-rango' };
+  if (rate != null && rate >= 1) return { zone, key: 'subiendo' };
+  if (rate != null && rate <= -1) return { zone, key: 'bajando' };
+  return { zone, key: 'estable' };
+}
+function validateRanges(r) {
+  const v = [r.veryLow, r.low, r.high, r.veryHigh];
+  if (v.some(x => !Number.isFinite(x) || x < 20 || x > 500)) return 'Cada rango tiene que estar entre 20 y 500.';
+  if (!(r.veryLow < r.low && r.low < r.high && r.high < r.veryHigh)) return 'El orden es muy baja, baja, alta y muy alta.';
+  return null;
+}
+
+/* ---------- fuentes ---------- */
+// Demo: un recorrido automático por todos los estados, con números inventados, para ver cómo reacciona la mascota.
+const DEMO_TOUR = [[112, 0, 14], [128, 1.5, 10], [168, 1.6, 8], [205, 0.4, 12], [262, 0.3, 10], [190, -1.6, 8], [118, -0.2, 14],
+                   [84, -1.4, 9], [64, -0.5, 11], [50, 0, 9], [92, 1.2, 12]];          // mg/dL, ritmo por minuto, segundos
+const DEMO_T = DEMO_TOUR.reduce((s, r) => s + r[2], 0);
+let demoStart = performance.now();
+let wakeUntil = 0, asleep = false;
+let preview = null;          // animación elegida a mano; null = automático según la glucosa
+async function readDemo() {
+  let t = ((performance.now() - demoStart) / 1000) % DEMO_T;
+  for (const [mgdl, rate, d] of DEMO_TOUR) { if (t < d) return { mgdl, time: Date.now(), rate }; t -= d; }
+}
+async function readNightscout(cfg) {
+  const base = cfg.url.replace(/\/+$/, '');
+  const url = base + '/api/v1/entries/sgv.json?count=4' + (cfg.token ? '&token=' + encodeURIComponent(cfg.token) : '');
+  const res = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  if (res.status === 401 || res.status === 403) throw new Error('Nightscout no acepta el token.');
+  if (!res.ok) throw new Error('Nightscout respondió con un error (' + res.status + ').');
+  const rows = (await res.json())
+    .map(e => ({ mgdl: Math.round(Number(e.sgv)), time: Number(e.date) || Date.parse(e.dateString) }))
+    .filter(e => Number.isFinite(e.mgdl) && e.mgdl > 0 && Number.isFinite(e.time))
+    .sort((a, b) => b.time - a.time);
+  if (!rows.length) return null;
+  const latest = rows[0];
+  const prev = rows.find(e => e.time < latest.time && (latest.time - e.time) / 60000 <= MAX_GAP_MIN);
+  const rate = prev ? (latest.mgdl - prev.mgdl) / ((latest.time - prev.time) / 60000) : null;
+  return { ...latest, rate };
+}
+// Libre y Dexcom: se pregunta al puente propio (/api/glucosa), que consulta LibreLinkUp o Dexcom Share y no guarda nada.
+// La sesión que devuelve se reutiliza mientras la app está abierta, para no iniciar sesión en cada consulta.
+let sensorSession = null, sensorCache = null, sensorCacheAt = 0;
+async function readSensor(cfg) {
+  if (sensorCache && Date.now() - sensorCacheAt < 55000) return sensorCache;          // como mucho una consulta por minuto
+  let res;
+  try {
+    res = await fetch('api/glucosa', { method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ sensor: cfg.mode, usuario: cfg.user, clave: cfg.pass, sesion: sensorSession }) });
+  } catch { throw new Error('No hay conexión con el puente de glucosa.'); }
+  if (res.status === 404 || res.status === 405) throw new Error('Esta copia de Canelita no tiene el puente de glucosa. Ábrela desde la dirección publicada o con servidor-local.mjs.');
+  const j = await res.json().catch(() => null);
+  if (!j) throw new Error('El puente de glucosa no ha respondido bien.');
+  if (!j.ok) { sensorSession = null; throw new Error(j.mensaje || 'No se ha podido leer el sensor.'); }
+  sensorSession = j.sesion || null;
+  const l = j.lecturas || [];
+  if (!l.length) return null;
+  const latest = l[0], prev = l.find(e => e.time < latest.time && (latest.time - e.time) / 60000 <= MAX_GAP_MIN);
+  const rate = j.ritmo != null ? j.ritmo : (prev ? (latest.mgdl - prev.mgdl) / ((latest.time - prev.time) / 60000) : null);
+  sensorCache = { mgdl: latest.mgdl, time: latest.time, rate }; sensorCacheAt = Date.now();
+  return sensorCache;
+}
+// ¿Esta copia tiene el puente de glucosa? (publicada con Cloudflare o abierta con servidor-local.mjs). Si no, no se piden contraseñas.
+let bridge = false;
+async function probeBridge() {
+  try { const r = await fetch('api/glucosa', { cache: 'no-store' }); const j = r.status === 405 ? await r.json().catch(() => null) : null; bridge = !!(j && j.error === 'metodo'); }
+  catch { bridge = false; }
+}
+const SOURCE_NAME = { none: 'Conectar', demo: 'Demo', libre: 'Libre', dexcom: 'Dexcom', nightscout: 'Nightscout' };
+
+/* ---------- interfaz ---------- */
+const $ = id => document.getElementById(id);
+let source = { mode: 'none', url: '', token: '', user: '', pass: '', ...store.get('canelitaSource', {}) };
+let ranges = { ...DEFAULT_RANGES, ...store.get('canelitaRanges', {}) };
+let previousZone = null;
+let currentKey = 'sin-valor';
+let celebrateUntil = 0, lastRefresh = 0;
+
+const G_MIN = 40, G_MAX = 320;
+function paintGauge(reading) {
+  const cuts = [G_MIN, ranges.veryLow, ranges.low, ranges.high, ranges.veryHigh, G_MAX].map(v => Math.min(G_MAX, Math.max(G_MIN, v)));
+  [...$('gauge').querySelectorAll('i')].forEach((el, i) => { el.style.flex = Math.max(1, cuts[i + 1] - cuts[i]) + ' 0 0'; });
+  $('gauge').hidden = !reading;
+  if (reading) $('gaugeDot').style.left = (Math.min(G_MAX, Math.max(G_MIN, reading.mgdl)) - G_MIN) / (G_MAX - G_MIN) * 100 + '%';
+}
+function paint(key, reading, notice) {
+  const s = STATES[key];
+  currentKey = key;
+  document.documentElement.style.setProperty('--accent', s.color);
+  $('num').textContent = reading ? reading.mgdl : '–';
+  $('arrow').textContent = reading ? arrowFromRate(reading.rate) : '';
+  $('state').textContent = s.label;
+  const waiting = source.mode === 'none';
+  if (!preview) $('bubble').textContent = waiting ? 'Conecta el sensor para empezar' : (asleep && (key === 'estable' || key === 'en-rango')) ? 'Durmiendo…' : s.say;
+  if (source.mode === 'demo') $('time').textContent = 'Demo · números inventados';
+  else if (reading) {
+    const mins = Math.round((Date.now() - reading.time) / 60000);
+    const hhmm = new Date(reading.time).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    $('time').textContent = hhmm + ' · ' + (mins < 1 ? 'ahora' : mins < 60 ? 'hace ' + mins + ' min' : 'hace ' + Math.round(mins / 60) + ' h');
+  } else $('time').textContent = '';
+  $('notice').textContent = notice || '';
+  $('cta').hidden = !waiting;
+  $('chip').textContent = SOURCE_NAME[source.mode] || '';
+  $('btnSource').classList.toggle('demo', source.mode === 'demo');
+  $('btnSource').classList.toggle('live', !!reading && source.mode !== 'demo');
+  paintGauge(reading);
+}
+
+async function refresh() {
+  lastRefresh = Date.now();
+  try {
+    if (source.mode === 'none') { previousZone = null; return paint('sin-valor', null, ''); }
+    if (source.mode === 'nightscout' && !source.url) { previousZone = null; return paint('sin-valor', null, 'Falta la dirección de Nightscout. Toca arriba, en la fuente.'); }
+    if (source.mode === 'libre' || source.mode === 'dexcom') {
+      if (!bridge) { previousZone = null; return paint('sin-valor', null, 'Esta copia de Canelita no puede leer el sensor: le falta el puente de glucosa. Ábrela desde la dirección publicada.'); }
+      if (!(source.user && source.pass)) { previousZone = null; return paint('sin-valor', null, 'Falta conectar el sensor. Toca arriba, en la fuente.'); }
+    }
+    const reading = source.mode === 'demo' ? await readDemo() : source.mode === 'nightscout' ? await readNightscout(source) : await readSensor(source);
+    if (!reading) { previousZone = null; return paint('sin-valor', null, 'Todavía no hay ninguna glucosa reciente.'); }
+    const age = (Date.now() - reading.time) / 60000;
+    if (age > STALE_MIN) reading.rate = null;              // valor antiguo: se enseña, pero sin flecha ni estado de tendencia
+    const { zone, key } = stateKey(reading.mgdl, reading.rate, ranges, previousZone);
+    if (key === 'en-rango' && previousZone !== zone) celebrateUntil = performance.now() + 3700;
+    const shown = key === 'en-rango' && performance.now() > celebrateUntil ? 'estable' : key;
+    previousZone = zone;
+    paint(shown, reading, age > STALE_MIN ? 'Este valor es de hace ' + Math.round(age) + ' min. Puede no ser tu glucosa actual.' : '');
+  } catch (err) {
+    previousZone = null;
+    paint('sin-valor', null, err instanceof TypeError
+      ? 'No se puede conectar con Nightscout. Revisa la dirección, la conexión y que tenga CORS activado.'
+      : err.message);
+  }
+}
+
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+const SRC_HELP = {
+  demo: 'Enseña números inventados que van pasando por todos los estados, para ver cómo reacciona la mascota.',
+  libre: 'Usa una cuenta de LibreLinkUp que siga a quien lleva el sensor. La contraseña se guarda solo en este dispositivo.',
+  dexcom: 'Usa el usuario y la contraseña de la cuenta Dexcom de quien lleva el sensor, con «Compartir» activado. La contraseña se guarda solo en este dispositivo.',
+  nightscout: 'Lee la glucosa de un sitio Nightscout propio.',
+};
+function showSourceFields() {
+  const m = $('srcMode').value, sensor = (m === 'libre' || m === 'dexcom');
+  $('srcSensor').hidden = !(sensor && bridge); $('srcNs').hidden = m !== 'nightscout';
+  $('srcUserLabel').textContent = m === 'dexcom' ? 'Usuario de Dexcom' : 'Correo de LibreLinkUp';
+  $('srcHelp').textContent = sensor && !bridge ? 'Esta copia de Canelita es solo para ver la mascota: no puede leer el sensor. Elige la demo.' : SRC_HELP[m];
+  $('srcSave').disabled = sensor && !bridge; $('srcSave').style.opacity = sensor && !bridge ? .35 : 1;
+}
+$('srcMode').onchange = showSourceFields;
+function openSource() {
+  $('srcMode').value = source.mode === 'none' ? (bridge ? 'libre' : 'demo') : source.mode; $('nsUrl').value = source.url; $('nsToken').value = source.token;
+  $('srcUser').value = source.user; $('srcPass').value = source.pass; $('srcErr').textContent = '';
+  showSourceFields(); $('dlgSource').showModal();
+}
+function setSource(next) {
+  source = next; store.set('canelitaSource', source); previousZone = null; sensorSession = null; sensorCache = null; demoStart = performance.now(); refresh();
+}
+$('btnSource').onclick = openSource; $('ctaConnect').onclick = openSource;
+$('ctaDemo').onclick = () => setSource({ ...source, mode: 'demo' });
+$('srcSave').onclick = () => {
+  const mode = $('srcMode').value;
+  const next = { mode, url: $('nsUrl').value.trim(), token: $('nsToken').value.trim(), user: source.user, pass: source.pass };
+  if (mode === 'libre' || mode === 'dexcom') {
+    next.user = $('srcUser').value.trim(); next.pass = $('srcPass').value;
+    if (!next.user || !next.pass) { $('srcErr').textContent = 'Escribe el usuario y la contraseña.'; return; }
+  } else if (mode === 'demo') { next.user = ''; next.pass = ''; }
+  if (mode === 'nightscout' && !/^https:\/\/.+/i.test(next.url)) { $('srcErr').textContent = 'La dirección tiene que empezar por https://'; return; }
+  $('dlgSource').close(); setSource(next);
+};
+$('btnRanges').onclick = () => {
+  $('rVeryLow').value = ranges.veryLow; $('rLow').value = ranges.low; $('rHigh').value = ranges.high; $('rVeryHigh').value = ranges.veryHigh;
+  $('rngErr').textContent = ''; $('dlgRanges').showModal();
+};
+$('rngSave').onclick = () => {
+  const next = { veryLow: +$('rVeryLow').value, low: +$('rLow').value, high: +$('rHigh').value, veryHigh: +$('rVeryHigh').value };
+  const problem = validateRanges(next);
+  if (problem) { $('rngErr').textContent = problem; return; }
+  ranges = next; store.set('canelitaRanges', ranges); $('dlgRanges').close(); refresh();
+};
+
+paint('sin-valor', null, '');
+probeBridge().then(() => {
+  if (!bridge && source.mode === 'none') source.mode = 'demo';          // copia sin puente: solo sirve para ver la mascota
+  refresh();
+  setInterval(() => { if (source.mode === 'demo' || Date.now() - lastRefresh > 30000) refresh(); }, 2000);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+/* ---------- mascota 3D ----------
+   assets/leon_canelita.glb: el león de Meshy con párpados, boca, nariz y melena movibles añadidos en Blender y 19
+   animaciones propias (canelita_*). Aquí solo se decide qué clip suena según la glucosa, se encadenan los cambios de
+   postura y se añaden el parpadeo, la sombra, las estrellas del mareo y las «z». */
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e2da, 1.35));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(2.5, 5, 4); scene.add(sun);
+
+const PET_H = 2, MODEL_H = 0.75, K = PET_H / MODEL_H;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const AY = V(0, 1, 0);
+// sombra: una mancha suave que se calcula con la silueta real del león en cada momento (ver updateShadow)
+const shadow = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,.30)'); gr.addColorStop(0.45, 'rgba(0,0,0,.17)'); gr.addColorStop(0.8, 'rgba(0,0,0,.04)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.renderOrder = -1; m.visible = false; scene.add(m); return m;
+})();
+const stars = new THREE.Group(); stars.scale.setScalar(0); scene.add(stars);
+{
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.045 : 0.11, a = i / 10 * Math.PI * 2 + Math.PI / 2; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  const geo = new THREE.ShapeGeometry(s), mat = new THREE.MeshBasicMaterial({ color: 0xf5b800, side: THREE.DoubleSide });
+  for (let i = 0; i < 3; i++) stars.add(new THREE.Mesh(geo, mat));
+}
+
+const pet = new THREE.Group(); pet.scale.setScalar(K); scene.add(pet);
+let mixer = null, clips = {}, bone = {}, loaded = false;
+const LID_CLOSED = 2.23;                         // giro del hueso del párpado para cerrar del todo (128°)
+let lids = [], lidRest = [], lid = 0, blinkAt = 3, blinkEnd = 0;
+const samples = [];                              // puntos repartidos por el cuerpo, para calcular la sombra
+
+// El modelo se carga de assets/leon_canelita.glb. Donde ese tipo de archivo no se puede alojar, vale el mismo modelo
+// guardado como texto en assets/leon_canelita.json.
+function loadModel(done) {
+  new GLTFLoader().load('assets/leon_canelita.glb', done, undefined, async () => {
+    try {
+      const j = await (await fetch('assets/leon_canelita.json')).json(), txt = atob(j.glb), bin = new Uint8Array(txt.length);
+      for (let i = 0; i < txt.length; i++) bin[i] = txt.charCodeAt(i);
+      new GLTFLoader().parse(bin.buffer, '', done);
+    } catch { $('notice').textContent = 'No se ha podido cargar la mascota. Revisa la conexión y vuelve a abrir la página.'; }
+  });
+}
+loadModel(gltf => {
+  const model = gltf.scene; pet.add(model);
+  model.traverse(o => {
+    if (o.isBone) bone[o.name] = o;
+    if (o.isMesh) o.frustumCulled = false;
+    if (o.isSkinnedMesh && o.material.name !== 'Parpado') { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 23) samples.push({ mesh: o, i }); }
+  });
+  mixer = new THREE.AnimationMixer(model);
+  for (const c of gltf.animations) clips[c.name] = c;
+  lids = [bone.lidL, bone.lidR].filter(Boolean);                 // un hueso por párpado; en reposo está abierto
+  lidRest = lids.map(b => b.quaternion.clone());
+  loaded = true;
+});
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const needH = PET_H * 1.62, needW = PET_H * 1.42;           // aire para los saltos, las estrellas y la vuelta
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const d = Math.max(needH / (2 * half), needW / (2 * half * camera.aspect));
+  camera.position.set(0, PET_H * 0.8, d);
+  camera.lookAt(0, PET_H * 0.5, 0);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+
+/* ---------- qué animación suena ----------
+   Cada animación tiene una postura (de pie, sentado, tumbado). Para pasar de una postura a otra se intercala
+   el clip de sentarse, levantarse, tumbarse o despertar; nunca se salta de una postura a otra de golpe. */
+const TAU = Math.PI * 2;
+const A = n => 'canelita_' + n;
+const ANIMS = {
+  sentado:   { label: 'Sentado',     posture: 'sit',   clip: A('sentado') },
+  depie:     { label: 'De pie',      posture: 'stand', clip: A('depie') },
+  vuelta:    { label: 'Vuelta',      posture: 'stand', clip: A('vuelta'),    once: true },
+  pata:      { label: 'Dar la pata', posture: 'sit',   clip: A('pata'),      once: true },
+  bostezo:   { label: 'Bostezo',     posture: 'sit',   clip: A('bostezo'),   once: true },
+  estirar:   { label: 'Estirarse',   posture: 'stand', clip: A('estirar'),   once: true },
+  olfatear:  { label: 'Olfatear',    posture: 'stand', clip: A('olfatear'),  once: true },
+  sacudirse: { label: 'Sacudirse',   posture: 'stand', clip: A('sacudirse'), once: true },
+  festejo:   { label: 'Festejo',     posture: 'stand', clip: A('festejo') },
+  alerta:    { label: 'Alerta',      posture: 'stand', clip: A('alerta') },
+  inquieto:  { label: 'Inquieto',    posture: 'stand', clip: A('inquieto') },
+  mareado:   { label: 'Mareado',     posture: 'stand', clip: A('mareado'), stars: true },
+  decaido:   { label: 'Decaído',     posture: 'sit',   clip: A('decaido') },
+  quieto:    { label: 'Quieto',      posture: 'sit',   clip: A('quieto') },
+  dormido:   { label: 'Dormido',     posture: 'lie',   clip: A('dormido'), zzz: true },
+};
+const IDLE = { sit: A('sentado'), stand: A('depie'), lie: A('dormido') };
+const MOVES = {
+  'stand>sit': [{ clip: A('sentarse') }],
+  'sit>stand': [{ clip: A('levantarse') }],
+  'stand>lie': [{ clip: A('tumbarse') }],
+  'lie>stand': [{ clip: A('despertar') }],
+  'sit>lie':   [{ clip: A('tumbarse'), from: 0.4, fade: 0.5 }],          // ya está medio sentado: entra a mitad del clip
+  'lie>sit':   [{ clip: A('despertar') }, { clip: A('sentarse') }],
+};
+const STATE_ANIM = { 'subiendo': 'alerta', 'bajando': 'decaido', 'alta': 'inquieto', 'baja': 'mareado', 'muy-alta': 'quieto', 'muy-baja': 'quieto', 'sin-valor': 'quieto' };
+// rutina con la glucosa estable, como un perro tranquilo: sentado, bosteza, se levanta, se estira, da una vuelta,
+// olfatea, se sacude y se vuelve a sentar. Los segundos incluyen el cambio de postura.
+const ROUTINE = [['sentado', 7], ['bostezo', 3.2], ['sentado', 4], ['depie', 4.6], ['estirar', 4.2], ['vuelta', 3], ['depie', 2.2], ['olfatear', 3.8], ['sacudirse', 2.6], ['depie', 2]];
+const ROUTINE_T = ROUTINE.reduce((s, r) => s + r[1], 0);
+let routineStart = null, oneShot = null;
+const isNight = () => { const hh = new Date().getHours(); return hh >= 23 || hh < 7; };
+function wanted(nowS) {
+  if (preview) return preview;
+  if (oneShot) return oneShot;
+  if (performance.now() < celebrateUntil) return 'festejo';
+  const fixed = STATE_ANIM[currentKey];
+  if (fixed) { routineStart = null; return fixed; }
+  if (source.mode !== 'demo' && isNight() && performance.now() > wakeUntil) { routineStart = null; return 'dormido'; }
+  if (routineStart == null) routineStart = nowS;
+  let u = (nowS - routineStart) % ROUTINE_T;
+  for (const [name, d] of ROUTINE) { if (u < d) return name; u -= d; }
+  return 'sentado';
+}
+canvas.addEventListener('pointerdown', () => {      // tocarlo: da la pata (y si duerme, se despierta un rato)
+  wakeUntil = performance.now() + 12000;
+  if (!preview) { oneShot = 'pata'; routineStart = null; }
+});
+
+// Animaciones a mano (escondido): tres toques seguidos en «Canelita», o dejarlo pulsado. Se ve una vez y vuelve a automático.
+let previewEnd = Infinity, previewHold = false;
+function playPreview(id) {
+  preview = id; previewHold = false; previewEnd = Infinity; oneShot = null; routineStart = null; curName = null;
+  $('bubble').textContent = 'Animación: ' + ANIMS[id].label;
+}
+for (const id of Object.keys(ANIMS)) {
+  const b = document.createElement('button'); b.textContent = ANIMS[id].label;
+  b.onclick = () => { $('dlgAnims').close(); playPreview(id); }; $('animGrid').append(b);
+}
+{
+  let taps = 0, tapT = 0, press = 0; const brand = $('brand');
+  brand.addEventListener('pointerdown', () => { press = setTimeout(() => { taps = 0; $('dlgAnims').showModal(); }, 650); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) brand.addEventListener(ev, () => clearTimeout(press));
+  brand.addEventListener('click', () => { const now = performance.now(); taps = now - tapT < 500 ? taps + 1 : 1; tapT = now; if (taps >= 3) { taps = 0; $('dlgAnims').showModal(); } });
+}
+
+// reproductor: una cola de pasos (clip, en bucle o una vez); cada paso se funde con el anterior
+const JOIN = 0.25;                                   // el paso siguiente entra este tiempo antes de que acabe el actual
+let action = null, queue = [], stepEnd = Infinity, posture = 'sit', curName = null, animEnd = 0, onMain = false;
+function playStep(s, T) {
+  const clip = clips[s.clip], next = mixer.clipAction(clip), from = (s.from || 0) * clip.duration;
+  onMain = !!s.main;
+  stepEnd = s.loop ? Infinity : T + clip.duration - from - JOIN;
+  if (action === next && s.loop) return;             // el mismo bucle ya está sonando: se deja seguir
+  next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.timeScale = 1;
+  next.setLoop(s.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); next.clampWhenFinished = true;
+  next.time = from; next.play();
+  if (action && action !== next) next.crossFadeFrom(action, s.fade ?? 0.3, false); else if (!action) next.fadeIn(0.01);
+  action = next;
+}
+function startAnim(name, T) {
+  const a = ANIMS[name]; queue = [];
+  if (posture !== a.posture) queue.push(...(MOVES[posture + '>' + a.posture] || []));
+  queue.push({ clip: a.clip, loop: !a.once, main: true, fade: queue.length ? JOIN : 0.4 });
+  if (a.once) queue.push({ clip: IDLE[a.posture], loop: true, main: true });        // al acabar, se queda en reposo
+  animEnd = T + queue.reduce((t, q) => t + (q.loop ? 0 : clips[q.clip].duration * (1 - (q.from || 0)) - JOIN), 0);
+  if (name === preview && !previewHold) previewEnd = animEnd + (a.once ? 0.4 : 5);
+  posture = a.posture; curName = name;
+  playStep(queue.shift(), T);
+}
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const _a = V(0, 0, 0), _b = V(0, 0, 0), _v = V(0, 0, 0), _q = new THREE.Quaternion(), _r = new THREE.Quaternion();
+// El reproductor solo reescribe un hueso cuando su valor cambia, así que lo que se cambia por código (el parpadeo)
+// se deshace al empezar el fotograma siguiente; si no, se quedaría puesto.
+const touched = new Map();
+const keep = b => { if (!touched.has(b)) touched.set(b, b.quaternion.clone()); };
+let starsK = 0, lastFrame = 0, lastT = 0;
+const DEBUG = new URLSearchParams(location.search).has('debug');
+
+// Sombra: se mira dónde están de verdad unos 300 puntos del cuerpo ya animado y se pone debajo una mancha con su
+// centro y su tamaño. Así acompaña al león sentado, tumbado, dando la vuelta o en el aire (se encoge y se aclara).
+const sh = { x: 0, z: 0, rx: 0.8, rz: 0.6, k: 1, ok: false };
+function updateShadow(dt) {
+  let n = 0, sx = 0, sz = 0, minY = 1e9;
+  const pts = updateShadow.pts || (updateShadow.pts = new Float32Array(samples.length * 2));
+  for (const s of samples) {
+    _v.fromBufferAttribute(s.mesh.geometry.attributes.position, s.i); s.mesh.applyBoneTransform(s.i, _v); _v.applyMatrix4(s.mesh.matrixWorld);
+    pts[n * 2] = _v.x; pts[n * 2 + 1] = _v.z; sx += _v.x; sz += _v.z; if (_v.y < minY) minY = _v.y; n++;
+  }
+  if (!n) return;
+  const cx = sx / n, cz = sz / n; let vx = 0, vz = 0;
+  for (let i = 0; i < n; i++) { vx += (pts[i * 2] - cx) ** 2; vz += (pts[i * 2 + 1] - cz) ** 2; }
+  const rx = Math.min(1.5, Math.max(0.5, Math.sqrt(vx / n) * 2.3 + 0.1)), rz = Math.min(1.5, Math.max(0.5, Math.sqrt(vz / n) * 2.3 + 0.1));
+  const lift = Math.max(0, minY - 0.03), k = 1 / (1 + lift * 1.6), f = sh.ok ? Math.min(1, dt * 9) : 1;
+  sh.x += (cx - sh.x) * f; sh.z += (cz - sh.z) * f; sh.rx += (rx - sh.rx) * f; sh.rz += (rz - sh.rz) * f; sh.k += (k - sh.k) * Math.min(1, dt * 14); sh.ok = true;
+  shadow.visible = true; shadow.position.set(sh.x, 0.004, sh.z); shadow.scale.set(2 * sh.rx * (0.7 + 0.3 * sh.k), 2 * sh.rz * (0.7 + 0.3 * sh.k), 1); shadow.material.opacity = 0.25 + 0.75 * sh.k;
+}
+
+function frame(ms) {
+  requestAnimationFrame(frame);
+  if (DEBUG || ms - lastFrame < 15) return;
+  lastFrame = ms;
+  tick(ms);
+}
+function tick(ms) {
+  if (!loaded) return;
+  const T = ms / 1000, dt = Math.min(0.05, Math.max(0.001, T - lastT)); lastT = T;
+
+  // 1) animación
+  const want = wanted(T);
+  if (want !== curName) startAnim(want, T);
+  else if (queue.length && T >= stepEnd) playStep(queue.shift(), T);
+  if (oneShot && curName === oneShot && T >= animEnd) oneShot = null;
+  if (preview && !previewHold && curName === preview && T >= previewEnd) { preview = null; $('bubble').textContent = source.mode === 'none' ? 'Conecta el sensor para empezar' : STATES[currentKey].say; }
+  const anim = ANIMS[curName];
+  for (const [b, q] of touched) b.quaternion.copy(q);
+  touched.clear();
+  mixer.update(reduceMotion ? 0 : dt);
+
+  // 2) parpadeo: los clips ya mueven los párpados (dormido, bostezo, mareo…); el parpadeo solo los cierra más, nunca los abre
+  if (T > blinkAt) { blinkEnd = T + 0.17; blinkAt = T + 2.5 + Math.random() * 3.5; }
+  const lidWant = T < blinkEnd && !reduceMotion ? 1 : 0;
+  lid += (lidWant - lid) * Math.min(1, dt * (lidWant > lid ? 28 : 12));
+  if (lid > 0.005) lids.forEach((g, i) => {
+    _q.copy(lidRest[i]).invert().multiply(g.quaternion);
+    let ang = 2 * Math.atan2(_q.y, _q.w); if (ang < -0.5) ang += TAU;
+    const to = LID_CLOSED * lid;
+    if (to > ang) { keep(g); g.quaternion.copy(lidRest[i]).multiply(_r.setFromAxisAngle(AY, to)); }
+  });
+
+  // 3) sombra, estrellas y «z»
+  starsK += ((anim.stars ? 1 : 0) - starsK) * Math.min(1, dt * 6);
+  pet.updateWorldMatrix(true, true);
+  updateShadow(dt);
+  const headTop = bone.head_02.getWorldPosition(_a).clone(); headTop.y += 0.95;
+  stars.visible = starsK > 0.02;
+  if (stars.visible) {
+    stars.scale.setScalar(starsK); stars.position.set(headTop.x, headTop.y + 0.25, headTop.z);
+    stars.children.forEach((m, i) => { const an = T * 2.2 + i * TAU / 3; m.position.set(Math.cos(an) * 0.5, Math.sin(an * 2) * 0.04, Math.sin(an) * 0.5); m.rotation.z = an; });
+  }
+  const zzz = $('zzz'), showZ = !!anim.zzz && onMain;
+  if (zzz.hidden === showZ) { zzz.hidden = !showZ; asleep = showZ && !preview; if (!preview) $('bubble').textContent = showZ ? 'Durmiendo…' : STATES[currentKey].say; }
+  if (showZ) { _v.copy(headTop).add(_b.set(0.5, -0.1, 0)).project(camera);
+    zzz.style.left = ((_v.x + 1) / 2 * canvas.clientWidth) + 'px'; zzz.style.top = ((1 - _v.y) / 2 * canvas.clientHeight) + 'px'; }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+// depuración: abre la página con ?debug y llama a __canelita.sim('vuelta', 2.2) para ver un instante concreto
+let simT = 0;
+window.__canelita = { THREE, scene, camera, pet, bone, sh, loaded: () => loaded, get lid() { return lid; }, get step() { return action && action.getClip().name; },
+  sim(name, secs) { if (preview !== name) { preview = name; curName = null; } previewHold = true; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return name + ' · ' + (action ? action.getClip().name : '') + (queue.length ? ' (transición)' : ''); },
+  run(secs) { const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return (preview ? 'a mano: ' : 'auto: ') + curName + ' · ' + (action ? action.getClip().name : ''); },
+  auto(secs) { preview = null; previewHold = false; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return curName + ' · ' + (action ? action.getClip().name : ''); } };
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+Canelita web
+
+Que es: una web instalable (PWA) de un solo archivo, sin compilacion.
+- index.html: toda la app.
+- assets/leon_canelita.glb: el leon con sus 19 animaciones (canelita_*). Es el unico modelo que usa la web.
+- _worker.js: puente de glucosa para Cloudflare Pages (/api/glucosa). No guarda nada.
+- servidor-local.mjs: sirve la web y el puente en el PC para probar.
+
+Probar en el PC (con glucosa real): hace falta servirla, no vale abrir el archivo con doble clic.
+  cd canelita-web
+  node servidor-local.mjs        -> http://localhost:8788
+Solo ver la mascota y la demo: vale cualquier servidor estatico (npx serve .).
+
+Primera vez: si la copia tiene el puente de glucosa, pide conectar el sensor (boton de arriba a la derecha).
+Si no lo tiene (servidor estatico cualquiera), entra sola en la demo, que recorre todos los estados con numeros inventados.
+Rangos: el otro boton de arriba. Animaciones a mano (escondido): tres toques seguidos en la palabra "Canelita",
+o dejarla pulsada; se ve una vez y vuelve a guiarse por la glucosa.
+
+Glucosa real: boton de la fuente > FreeStyle Libre (cuenta de LibreLinkUp que siga a quien lleva el sensor) o Dexcom
+(cuenta con Compartir activado). Tambien admite Nightscout (direccion https, token de solo lectura y "cors" en ENABLE).
+
+Publicar: la carpeta ../canelita-publicar es la copia limpia para subir a Cloudflare Pages.
+En iPhone: Safari > Compartir > Anadir a pantalla de inicio.
+
+Animaciones: se hacen en ../blender (leon.blend + animaciones.py) y se exportan a assets/leon_canelita.glb.
+Los modelos originales descargados de Meshy estan en ../CanelitaTP1-Client-master/public.
+
+El leon de Meshy (plan gratuito) es CC BY 4.0: hay que citar a Meshy en la app.
