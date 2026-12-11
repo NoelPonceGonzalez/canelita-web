@@ -19,7 +19,8 @@ o dejarla pulsada; se ve una vez y vuelve a guiarse por la glucosa.
 Glucosa real: boton de la fuente > FreeStyle Libre (cuenta de LibreLinkUp que siga a quien lleva el sensor) o Dexcom
 (cuenta con Compartir activado). Tambien admite Nightscout (direccion https, token de solo lectura y "cors" en ENABLE).
 
-Publicar: la carpeta ../canelita-publicar es la copia limpia para subir a Cloudflare Pages.
+Publicada en https://canelita-9wx.pages.dev (Cloudflare Pages, proyecto "canelita"). Para volver a subirla tras un cambio:
+copiar index.html y assets a ../canelita-publicar y hacer doble clic en ../publicar.bat.
 En iPhone: Safari > Compartir > Anadir a pantalla de inicio.
 
 Animaciones: se hacen en ../blender (leon.blend + animaciones.py) y se exportan a assets/leon_canelita.glb.

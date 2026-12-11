@@ -7,7 +7,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const fail = (error, mensaje, status = 200) => json({ ok: false, error, mensaje }, status);
 
 /* ---------- FreeStyle Libre (LibreLinkUp) ---------- */
-const LLU_HEADERS = { 'content-type': 'application/json', accept: 'application/json', product: 'llu.android', version: '4.16.0', 'cache-control': 'no-cache' };
+// Sin 'user-agent' Abbott corta la conexión antes de mirar nada más (los Workers no mandan ninguno por su cuenta).
+const LLU_HEADERS = { 'content-type': 'application/json', accept: 'application/json', product: 'llu.android', version: '4.16.0', 'cache-control': 'no-cache',
+  'accept-encoding': 'gzip', 'user-agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' };
 const LLU_TREND = { 1: -2.5, 2: -1.5, 3: 0, 4: 1.5, 5: 2.5 };          // flecha de Abbott -> mg/dL por minuto aproximados
 const lluTime = s => { const t = Date.parse(s + ' UTC'); return Number.isFinite(t) ? t : null; };
 async function sha256hex(text) {
@@ -20,7 +22,7 @@ async function lluLogin(usuario, clave) {
     const r = await fetch(`https://${host}/llu/auth/login`, { method: 'POST', headers: LLU_HEADERS, body: JSON.stringify({ email: usuario, password: clave }) });
     if (r.status === 429) throw { error: 'bloqueado', mensaje: 'Abbott ha limitado los intentos. Espera unos minutos.' };
     const j = await r.json().catch(() => null);
-    if (!j) throw { error: 'proveedor', mensaje: 'LibreLinkUp no ha respondido como se esperaba.' };
+    if (!j) throw { error: 'proveedor', mensaje: r.status >= 400 ? `Abbott ha rechazado la conexión de Canelita (código ${r.status}).` : `LibreLinkUp no ha respondido como se esperaba (código ${r.status}).` };
     if (j.data?.redirect && j.data.region) { host = `api-${j.data.region}.libreview.io`; continue; }
     if (j.status === 4) throw { error: 'terminos', mensaje: 'Abre la app LibreLinkUp, acepta las condiciones pendientes y vuelve a intentarlo.' };
     if (j.data?.lockout || j.error?.message === 'locked') throw { error: 'bloqueado', mensaje: 'La cuenta está bloqueada temporalmente por demasiados intentos.' };
@@ -100,7 +102,21 @@ async function dexcom(usuario, clave, region, sesion) {
   }
 }
 
+// Diagnóstico sin credenciales: ¿responde Abbott a este servidor? Pide un dato público (la lista de regiones) y dice qué vuelve.
+async function diag() {
+  const out = {};
+  for (const host of ['api-eu.libreview.io', 'api.libreview.io']) {
+    try {
+      const r = await fetch(`https://${host}/llu/config/country?country=ES`, { headers: LLU_HEADERS }); const t = await r.text();
+      let esJson = false; try { JSON.parse(t); esJson = true; } catch {}
+      out[host] = { codigo: r.status, tipo: r.headers.get('content-type'), json: esJson, inicio: esJson ? '' : t.replace(/\s+/g, ' ').slice(0, 160) };
+    } catch (e) { out[host] = { error: String(e).slice(0, 120) }; }
+  }
+  return json({ ok: true, diag: out });
+}
+
 async function glucosa(request) {
+  if (request.method === 'GET' && new URL(request.url).searchParams.has('diag')) return diag();
   if (request.method !== 'POST') return fail('metodo', 'Solo se admite POST.', 405);
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return fail('origen', 'Petición no permitida.', 403);

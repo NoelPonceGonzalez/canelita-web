@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Canelita">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">
@@ -80,10 +80,24 @@
              box-shadow:0 8px 22px rgba(0,0,0,.16); }
   .cta .go:active { transform:scale(.97); }
   .cta .link { border:0; background:none; color:var(--soft); font-size:13px; font-weight:500; padding:8px 12px; }
+  /* descargar la app: un botón para instalarla y otro al lado que explica cómo hacerlo a mano */
+  .install { display:flex; justify-content:center; gap:8px; padding:6px 16px 2px; }
+  .install button { height:40px; padding:0 16px; border-radius:999px; font-size:13.5px; font-weight:600; display:inline-flex; align-items:center; gap:7px; }
+  .install button:active { transform:scale(.97); }
+  .install .go { border:0; background:var(--ink); color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.14); }
+  .install .how { border:1px solid var(--line); background:#fff; }
+  .install svg { width:16px; height:16px; }
+  .copy { margin-top:4px; width:100%; height:44px; border-radius:14px; border:0; background:var(--fill); font-size:14px; font-weight:600; }
+  ol.steps { margin:0 0 4px; padding-left:20px; font-size:14px; line-height:1.55; }
+  ol.steps li { margin:6px 0; }
   .legal { text-align:center; font-size:10.5px; line-height:1.45; color:#b4b4b9; padding:4px 22px 10px; margin:0; }
   dialog { border:0; border-radius:24px; background:#fff; color:var(--ink); font:inherit; -webkit-user-select:auto; user-select:auto;
            width:min(92vw,380px); padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.18); }
   dialog::backdrop { background:rgba(0,0,0,.28); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  dialog { max-height:calc(100dvh - 32px); overflow-y:auto; }
+  .tabs { display:flex; gap:3px; padding:3px; margin:0 0 16px; border-radius:13px; background:var(--fill); }
+  .tabs button { flex:1; height:38px; border:0; border-radius:10px; background:none; font-size:14px; font-weight:600; color:var(--soft); outline:none; }
+  .tabs button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
   dialog h2 { margin:0 0 6px; font-size:19px; font-weight:600; letter-spacing:-.01em; }
   dialog p { margin:0 0 14px; font-size:13px; line-height:1.4; color:var(--soft); }
   label { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:10px 0; font-size:14px; font-weight:500; }
@@ -136,10 +150,14 @@
     <button class="link" id="ctaDemo">Ver una demo con números inventados</button>
   </div>
 </div>
+<div class="install" id="install" hidden>
+  <button class="go" id="insGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Descargar app</button>
+  <button class="how" id="insHow">¿No funciona?</button>
+</div>
 <p class="legal">Canelita acompaña. Para decidir, mira la app de tu sensor.<br>León 3D creado con Meshy AI (CC BY 4.0).</p>
 
 <dialog id="dlgSource">
-  <h2>Fuente de la glucosa</h2>
+  <h2 tabindex="-1" autofocus style="outline:none">Fuente de la glucosa</h2>
   <p id="srcHelp"></p>
   <label>Sensor
     <select id="srcMode">
@@ -170,14 +188,32 @@
 </dialog>
 
 <dialog id="dlgRanges">
-  <h2>Tus rangos</h2>
-  <p>Deciden cómo se comporta la mascota. No sustituyen los de tu sensor. En mg/dL.</p>
-  <label><span><i class="sw" style="background:#6a3d78"></i>Muy baja</span> <input type="number" id="rVeryLow" inputmode="numeric"></label>
-  <label><span><i class="sw" style="background:#3a5f98"></i>Baja</span> <input type="number" id="rLow" inputmode="numeric"></label>
-  <label><span><i class="sw" style="background:#c2542a"></i>Alta</span> <input type="number" id="rHigh" inputmode="numeric"></label>
-  <label><span><i class="sw" style="background:#9d342c"></i>Muy alta</span> <input type="number" id="rVeryHigh" inputmode="numeric"></label>
-  <div class="err" id="rngErr"></div>
-  <div class="row"><button data-close>Cancelar</button><button class="go" id="rngSave">Guardar</button></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" class="on" id="tabRanges" autofocus>Tus rangos</button>
+    <button role="tab" id="tabAnims">Animaciones</button>
+  </div>
+  <div id="paneRanges">
+    <p>Deciden cómo se comporta la mascota. No sustituyen los de tu sensor. En mg/dL.</p>
+    <label><span><i class="sw" style="background:#6a3d78"></i>Muy baja</span> <input type="number" id="rVeryLow" inputmode="numeric"></label>
+    <label><span><i class="sw" style="background:#3a5f98"></i>Baja</span> <input type="number" id="rLow" inputmode="numeric"></label>
+    <label><span><i class="sw" style="background:#c2542a"></i>Alta</span> <input type="number" id="rHigh" inputmode="numeric"></label>
+    <label><span><i class="sw" style="background:#9d342c"></i>Muy alta</span> <input type="number" id="rVeryHigh" inputmode="numeric"></label>
+    <div class="err" id="rngErr"></div>
+    <div class="row"><button data-close>Cancelar</button><button class="go" id="rngSave">Guardar</button></div>
+  </div>
+  <div id="paneAnims" hidden>
+    <p>Toca una para verla. Al terminar, la mascota vuelve a guiarse por la glucosa.</p>
+    <div class="grid" id="animGrid2"></div>
+    <div class="row"><button data-close>Cerrar</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgInstall">
+  <h2>Cómo descargar Canelita</h2>
+  <p id="insDlgText"></p>
+  <ol class="steps" id="insSteps"></ol>
+  <button class="copy" id="insCopy" hidden>Copiar el enlace</button>
+  <div class="row"><button data-close>Entendido</button></div>
 </dialog>
 
 <dialog id="dlgAnims">
@@ -406,7 +442,12 @@ $('srcSave').onclick = () => {
   if (mode === 'nightscout' && !/^https:\/\/.+/i.test(next.url)) { $('srcErr').textContent = 'La dirección tiene que empezar por https://'; return; }
   $('dlgSource').close(); setSource(next);
 };
+function showTab(anims) {
+  $('tabRanges').classList.toggle('on', !anims); $('tabAnims').classList.toggle('on', anims); $('paneRanges').hidden = anims; $('paneAnims').hidden = !anims;
+}
+$('tabRanges').onclick = () => showTab(false); $('tabAnims').onclick = () => showTab(true);
 $('btnRanges').onclick = () => {
+  showTab(false);
   $('rVeryLow').value = ranges.veryLow; $('rLow').value = ranges.low; $('rHigh').value = ranges.high; $('rVeryHigh').value = ranges.veryHigh;
   $('rngErr').textContent = ''; $('dlgRanges').showModal();
 };
@@ -416,6 +457,48 @@ $('rngSave').onclick = () => {
   if (problem) { $('rngErr').textContent = problem; return; }
   ranges = next; store.set('canelitaRanges', ranges); $('dlgRanges').close(); refresh();
 };
+
+/* ---------- descargar la app ----------
+   Si ya está instalada (abierta desde su icono) no se enseña nada. Si no, salen dos botones: «Descargar app», que la
+   instala cuando el navegador lo permite, y «¿No funciona?», que explica cómo hacerlo a mano en ese móvil (o, en el
+   ordenador, cómo llevarla al teléfono). */
+{
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ua = navigator.userAgent, isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua), inFrame = window.top !== window, kind = isIOS ? 'ios' : isAndroid ? 'android' : 'pc';
+  const iosOther = isIOS && /CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua);       // en iPhone solo Safari deja añadirla
+  let deferred = null;
+  function explain(auto) {
+    const pre = auto ? 'Este navegador no deja instalarla con un solo toque. Hazlo así: ' : '';
+    let text, list;
+    if (kind === 'ios') {
+      text = pre + (iosOther ? 'en iPhone solo se puede desde Safari. Abre ' + location.host + ' en Safari y:' : 'en Safari:');
+      list = ['Pulsa el botón Compartir (el cuadrado con la flecha hacia arriba).', 'Baja y elige «Añadir a pantalla de inicio».', 'Pulsa «Añadir». Canelita aparecerá con su icono, como una app.'];
+    } else if (kind === 'android') {
+      text = pre + 'en Chrome:';
+      list = ['Abre el menú del navegador (los tres puntos, arriba a la derecha).', 'Elige «Instalar aplicación» o «Añadir a pantalla de inicio».', 'Confirma. Canelita aparecerá con su icono, como una app.', 'Con otro navegador (Samsung Internet, Firefox…) la opción está en su menú con un nombre parecido.'];
+    } else {
+      text = 'Estás en el ordenador y Canelita está pensada para el móvil.';
+      list = ['Abre ' + location.host + ' en el navegador del teléfono.', 'Pulsa allí «Descargar app».', 'Para tenerla también en este ordenador: en Chrome o Edge, pulsa el icono de instalar que sale a la derecha de la barra de direcciones.'];
+    }
+    $('insDlgText').textContent = text.charAt(0).toUpperCase() + text.slice(1);
+    $('insSteps').innerHTML = ''; for (const t of list) { const li = document.createElement('li'); li.textContent = t; $('insSteps').append(li); }
+    $('insCopy').hidden = kind !== 'pc' && !iosOther; $('insCopy').textContent = 'Copiar el enlace';
+    $('dlgInstall').showModal();
+  }
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+  window.addEventListener('appinstalled', () => { deferred = null; $('install').hidden = true; });
+  $('insGo').onclick = async () => {
+    if (!deferred) return explain(true);
+    const d = deferred; deferred = null; d.prompt();
+    try { const r = await d.userChoice; if (r && r.outcome === 'accepted') $('install').hidden = true; } catch {}
+  };
+  $('insHow').onclick = () => explain(false);
+  $('insCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + '/'); $('insCopy').textContent = 'Enlace copiado'; } catch { $('insCopy').textContent = location.host; } };
+  $('install').hidden = standalone || inFrame;
+  // caché mínima para que la app instalada abra aunque falle la red (la glucosa siempre se pide en directo)
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !inFrame) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
 paint('sin-valor', null, '');
 probeBridge().then(() => {
@@ -557,15 +640,16 @@ canvas.addEventListener('pointerdown', () => {      // tocarlo: da la pata (y si
   if (!preview) { oneShot = 'pata'; routineStart = null; }
 });
 
-// Animaciones a mano (escondido): tres toques seguidos en «Canelita», o dejarlo pulsado. Se ve una vez y vuelve a automático.
+// Animaciones a mano: están en «Tus rangos» (y, escondido, con tres toques seguidos en «Canelita» o dejándolo pulsado).
+// Se elige una, se cierra la ventana, se ve una vez y vuelve a automático según la glucosa.
 let previewEnd = Infinity, previewHold = false;
 function playPreview(id) {
   preview = id; previewHold = false; previewEnd = Infinity; oneShot = null; routineStart = null; curName = null;
   $('bubble').textContent = 'Animación: ' + ANIMS[id].label;
 }
-for (const id of Object.keys(ANIMS)) {
+for (const grid of ['animGrid', 'animGrid2']) for (const id of Object.keys(ANIMS)) {      // en «Tus rangos» y en el acceso escondido
   const b = document.createElement('button'); b.textContent = ANIMS[id].label;
-  b.onclick = () => { $('dlgAnims').close(); playPreview(id); }; $('animGrid').append(b);
+  b.onclick = () => { $('dlgAnims').close(); $('dlgRanges').close(); playPreview(id); }; $(grid).append(b);
 }
 {
   let taps = 0, tapT = 0, press = 0; const brand = $('brand');
@@ -610,15 +694,18 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // Sombra: se mira dónde están de verdad unos 300 puntos del cuerpo ya animado y se pone debajo una mancha con su
 // centro y su tamaño. Así acompaña al león sentado, tumbado, dando la vuelta o en el aire (se encoge y se aclara).
-const sh = { x: 0, z: 0, rx: 0.8, rz: 0.6, k: 1, ok: false };
+const sh = { x: 0, z: 0, rx: 0.8, rz: 0.6, k: 1, ok: false, midX: 0, midZ: 0 };
+let centred = false;
 function updateShadow(dt) {
-  let n = 0, sx = 0, sz = 0, minY = 1e9;
+  let n = 0, sx = 0, sz = 0, minY = 1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
   const pts = updateShadow.pts || (updateShadow.pts = new Float32Array(samples.length * 2));
   for (const s of samples) {
     _v.fromBufferAttribute(s.mesh.geometry.attributes.position, s.i); s.mesh.applyBoneTransform(s.i, _v); _v.applyMatrix4(s.mesh.matrixWorld);
     pts[n * 2] = _v.x; pts[n * 2 + 1] = _v.z; sx += _v.x; sz += _v.z; if (_v.y < minY) minY = _v.y; n++;
+    if (_v.x < x0) x0 = _v.x; if (_v.x > x1) x1 = _v.x; if (_v.z < z0) z0 = _v.z; if (_v.z > z1) z1 = _v.z;
   }
   if (!n) return;
+  sh.midX = (x0 + x1) / 2 - pet.position.x; sh.midZ = (z0 + z1) / 2 - pet.position.z;      // centro de la silueta, medido desde el origen de la mascota
   const cx = sx / n, cz = sz / n; let vx = 0, vz = 0;
   for (let i = 0; i < n; i++) { vx += (pts[i * 2] - cx) ** 2; vz += (pts[i * 2 + 1] - cz) ** 2; }
   const rx = Math.min(1.5, Math.max(0.5, Math.sqrt(vx / n) * 2.3 + 0.1)), rz = Math.min(1.5, Math.max(0.5, Math.sqrt(vz / n) * 2.3 + 0.1));
@@ -661,6 +748,12 @@ function tick(ms) {
 
   // 3) sombra, estrellas y «z»
   starsK += ((anim.stars ? 1 : 0) - starsK) * Math.min(1, dt * 6);
+  // centrado: sentado, de pie y tumbado el modelo cae en sitios distintos; se lleva su silueta al centro poco a poco.
+  // Mientras hace un gesto que se desplaza (la vuelta, olfatear…) no se corrige, para no anular ese movimiento.
+  if (sh.ok && !(anim.once && onMain && stepEnd !== Infinity)) {
+    const f = centred ? Math.min(1, dt * 2.5) : 1;
+    pet.position.x += (-sh.midX - pet.position.x) * f; pet.position.z += (-sh.midZ - pet.position.z) * f; centred = true;
+  }
   pet.updateWorldMatrix(true, true);
   updateShadow(dt);
   const headTop = bone.head_02.getWorldPosition(_a).clone(); headTop.y += 0.95;
