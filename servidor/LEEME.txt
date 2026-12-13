@@ -1,0 +1,37 @@
+Canelita con servidor Node y login (Supabase)
+=============================================
+
+Qué hay (en esta carpeta, servidor; la web está en ../cliente)
+- server.mjs        el servidor: sirve la carpeta cliente, el lector del sensor (/api/glucosa), el login (/api/auth/...) y los
+                    perfiles (/api/perfil). No tiene dependencias: no hace falta "npm install".
+- supabase.sql      crea la tabla "perfiles" con sus permisos. Se ejecuta una vez en Supabase.
+- .env.example      plantilla de la configuración. Cópiala como .env y rellénala.
+- ../render.yaml    para publicarlo gratis en Render (está en la raíz del proyecto porque Render lo busca ahí).
+- ../cliente/index.html  la app, ahora con pantalla de login y la pestaña "Cuenta" (dentro del botón de los rangos).
+
+1. Preparar Supabase (una vez)
+   a) Supabase → SQL Editor → New query → pega supabase.sql → Run.
+   b) Supabase → Authentication → URL Configuration → Site URL: pon la dirección de la app
+      (http://localhost:8788 para probar; luego la de Render). Es adonde llevan los correos de confirmación.
+   c) Si no quieres que pida confirmar el correo al registrarse: Authentication → Sign In / Providers → Email →
+      desactiva "Confirm email". (Con él activado, tras crear la cuenta hay que abrir el correo antes de entrar.)
+
+2. Probar en el PC
+   a) En la carpeta servidor, copia .env.example como .env y pon SUPABASE_URL y SUPABASE_ANON_KEY (Project Settings → API).
+   b) En una terminal, en la carpeta canelita-web:   node servidor/server.mjs
+   c) Abre http://localhost:8788
+   Al arrancar dice "Login activado con Supabase (...)". Si dice "Login desactivado", revisa el .env.
+
+3. Publicar en Render (gratis)
+   a) Sube la carpeta canelita-web entera (cliente, servidor y render.yaml) a tu repositorio de GitHub (el .env NO se sube: está en .gitignore).
+   b) render.com → New → Blueprint → elige el repositorio. Render lee render.yaml.
+   c) En el servicio → Environment: SUPABASE_URL y SUPABASE_ANON_KEY → Save. Se redespliega solo.
+   d) Copia la dirección https://....onrender.com y ponla como Site URL en Supabase (paso 1b).
+   En el plan gratis el servidor se duerme tras 15 minutos sin uso: la primera visita tarda unos 30-50 segundos.
+
+Qué se guarda en la cuenta
+- Los rangos, el tipo de sensor, el usuario de seguidor y la dirección de Nightscout.
+- NO se guardan las contraseñas del sensor ni el token de Nightscout: se quedan solo en cada móvil.
+- Al cerrar sesión, el móvil olvida la fuente y su contraseña.
+
+La copia de Cloudflare (canelita-9wx.pages.dev) sigue funcionando sin login, como antes.
