@@ -872,6 +872,8 @@ Promise.all([probeBridge(), apiJson('api/config').then(c => { authOn = !!(c && c
   paintAccount(); startApp(); hideBoot(); pullProfile().then(() => refresh());
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+// Si la app ya estaba abierta en esta pestaña y se abre un enlace del correo en ella, solo cambia la parte tras el #.
+window.addEventListener('hashchange', () => { if (!authOn) return; const link = readLink(); if (link) handleLink(link); });
 
 /* ---------- mascota 3D ----------
    assets/leon_canelita.glb: el león de Meshy con párpados, boca, nariz y melena movibles añadidos en Blender y 19
