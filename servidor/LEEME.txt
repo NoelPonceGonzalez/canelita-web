@@ -35,3 +35,18 @@ Qué se guarda en la cuenta
 - Al cerrar sesión, el móvil olvida la fuente y su contraseña.
 
 La copia de Cloudflare (canelita-9wx.pages.dev) sigue funcionando sin login, como antes.
+
+Correos y enlaces de la cuenta (configurar una vez en Supabase)
+- Authentication → URL Configuration
+    Site URL:       la dirección principal de la app (http://localhost:8788 para probar; luego la de Render).
+    Redirect URLs:  http://localhost:8788/**  y  https://TU-SERVICIO.onrender.com/**
+  Los botones de los correos vuelven a la dirección desde la que se ha abierto la app (o a APP_URL si está puesta),
+  pero Supabase solo la acepta si está en Redirect URLs; si no, usa la Site URL.
+- Authentication → Emails → plantillas (copiar el HTML de la carpeta correos):
+    Confirm sign up     ← correos/confirmar-registro.html
+    Magic link or OTP   ← correos/codigo-acceso.html
+    Reset password      ← correos/recuperar-contrasena.html
+- Los botones llevan a la app (no a Supabase) y la app solo los comprueba cuando la persona pulsa: así los antivirus
+  y Gmail, que abren los enlaces solos para revisarlos, no los gastan antes de tiempo.
+- En el iPhone con la app instalada en la pantalla de inicio, el botón del correo se abre en Safari, no en la app:
+  ahí es mejor escribir el código de 6 cifras.

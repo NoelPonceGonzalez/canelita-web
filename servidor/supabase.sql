@@ -89,5 +89,7 @@ end $$;
 revoke all on function public.elegir_usuario(text) from public, anon;
 grant execute on function public.elegir_usuario(text) to authenticated;
 
--- IMPORTANTE (en el panel de Supabase, no aquí): para que llegue un código y no un enlace,
--- Authentication → Emails → plantillas "Confirm sign up" y "Magic link or OTP": añade {{ .Token }} al texto.
+-- IMPORTANTE (en el panel de Supabase, no aquí): las plantillas de los correos están en servidor/correos/.
+--   Authentication → Emails: "Confirm sign up" ← confirmar-registro.html, "Magic link or OTP" ← codigo-acceso.html,
+--   "Reset password" ← recuperar-contrasena.html.
+--   Authentication → URL Configuration: Site URL y Redirect URLs con la dirección de la app (mira servidor/LEEME.txt).

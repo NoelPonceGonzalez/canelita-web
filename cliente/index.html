@@ -605,13 +605,19 @@ async function apiJson(path, opts = {}) {
   const j = await r.json().catch(() => ({ ok: false, mensaje: 'El servidor no ha respondido bien.' }));
   return { status: r.status, ...j };
 }
+// Devuelve un token válido y lo renueva si va a caducar. Si varias partes de la app lo piden a la vez, se renueva una
+// sola vez (Supabase cambia el token de renovación en cada uso: renovarlo dos veces a la vez cerraría la sesión).
+let refreshing = null;
 async function freshToken() {
   if (!auth) return null;
   if (Date.now() < auth.expiresAt - 60_000) return auth.access;
-  const r = await apiJson('api/auth/refrescar', { method: 'POST', body: JSON.stringify({ refresh: auth.refresh }) }).catch(() => null);
-  if (r && r.ok) { saveAuth({ ...r.sesion, email: r.sesion.email || auth.email }); return auth.access; }
-  if (r && r.status === 401) { signedOut('Tu sesión ha caducado. Vuelve a entrar.'); return null; }
-  return auth.access;                                           // sin conexión: se prueba con el que hay
+  if (!refreshing) refreshing = (async () => {
+    const r = await apiJson('api/auth/refrescar', { method: 'POST', body: JSON.stringify({ refresh: auth.refresh }) }).catch(() => null);
+    if (r && r.ok) { saveAuth({ ...r.sesion, email: r.sesion.email || auth.email, usuario: r.sesion.usuario || auth.usuario || '' }); return auth.access; }
+    if (r && r.status === 401) { signedOut('Tu sesión ha caducado. Vuelve a entrar.'); return null; }
+    return auth && auth.access;                                   // sin conexión: se prueba con el que hay
+  })().finally(() => { refreshing = null; });
+  return refreshing;
 }
 async function authed(path, opts = {}) {
   let token = await freshToken(); if (!token) return { ok: false, status: 401 };
@@ -661,12 +667,26 @@ let authMode = 'in';
 let upStep = 1, upEmail = '', upSession = null, resendTimer = 0;
 const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const escapeHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let linkHash = '', resetSession = null;
 function setAuthMode(m) {
+  if (m === 'in' || m === 'up') { linkHash = ''; resetSession = null; }
   authMode = m; $('authTabIn').classList.toggle('on', m === 'in'); $('authTabUp').classList.toggle('on', m === 'up');
   if (m === 'up') { upStep = upSession ? 3 : (upEmail && upStep === 2 ? 2 : 1); } 
   paintAuth(); authMsg('');
 }
 function paintAuth() {
+  // Modos que abre un enlace del correo: «confirm» (confirmar el correo) y «reset» (elegir contraseña nueva).
+  const link = authMode === 'confirm' || authMode === 'reset';
+  document.querySelector('.auth .tabs').hidden = link;
+  if (link) {
+    $('authEmailField').hidden = true; $('authCodeField').hidden = true; $('authUserField').hidden = true;
+    $('authPassField').hidden = authMode !== 'reset'; $('authForgot').hidden = true; $('authLinks').hidden = true;
+    $('authPass').autocomplete = 'new-password'; $('authPass').placeholder = 'Mínimo 5 caracteres';
+    $('authStep').hidden = false;
+    $('authStep').innerHTML = authMode === 'confirm' ? 'Pulsa el botón para confirmar tu correo y seguir.' : 'Elige tu contraseña nueva.';
+    $('authGo').textContent = authMode === 'confirm' ? 'Confirmar mi correo' : 'Guardar contraseña';
+    return;
+  }
   const up = authMode === 'up';
   $('authEmailField').hidden = up && upStep !== 1;
   $('authEmailLabel').textContent = up ? 'Correo' : 'Correo o nombre de usuario';
@@ -723,6 +743,44 @@ async function sendCode(email) {
   paintAuth(); authMsg('Mira tu correo (también en spam).', true); setTimeout(() => $('authCode').focus(), 50);
   return true;
 }
+// Tras comprobar el código o el enlace: si la cuenta ya está terminada se entra; si no, falta elegir usuario y contraseña.
+async function afterVerified(r) {
+  if (r.completa) return finishLogin(r.sesion);
+  upSession = r.sesion; upEmail = r.sesion.email || upEmail; linkHash = ''; resetSession = null;
+  authMode = 'up'; upStep = 3; $('authTabIn').classList.remove('on'); $('authTabUp').classList.add('on');
+  paintAuth(); authMsg('Correo confirmado.', true); setTimeout(() => $('authUser').focus(), 50);
+}
+// Lee lo que trae la dirección al abrir un enlace del correo y lo quita enseguida de la barra (y del historial).
+//   #confirmar=…   botón de «Crear cuenta» / «Entrar con código» (plantillas de Canelita)
+//   #recuperar=…   botón de «¿Olvidaste la contraseña?»
+//   #access_token=…&refresh_token=…   enlaces con la plantilla por defecto de Supabase
+//   #error=…       enlace caducado o ya usado
+function readLink() {
+  const h = location.hash.slice(1);
+  if (!h) return null;
+  const q = new URLSearchParams(h);
+  const known = q.has('confirmar') || q.has('recuperar') || q.has('access_token') || q.has('error') || q.has('error_code');
+  if (!known) return null;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (q.get('confirmar')) return { kind: 'confirm', hash: q.get('confirmar') };
+  if (q.get('recuperar')) return { kind: 'reset', hash: q.get('recuperar') };
+  if (q.get('access_token')) return { kind: 'session', access: q.get('access_token'), refresh: q.get('refresh_token') || '', expiresIn: q.get('expires_in'), type: q.get('type') || '' };
+  const code = q.get('error_code') || q.get('error') || '';
+  return { kind: 'error', message: /otp_expired|expired|invalid/.test(code + ' ' + (q.get('error_description') || ''))
+    ? 'Ese enlace ya se ha usado o ha caducado. Pide un código nuevo y úsalo en unos minutos.'
+    : 'No se ha podido completar con ese enlace. Vuelve a intentarlo desde la app.' };
+}
+async function handleLink(link) {
+  showLogin('');
+  if (link.kind === 'error') { setAuthMode('up'); return authMsg(link.message); }
+  if (link.kind === 'confirm') { setAuthMode('confirm'); linkHash = link.hash; return; }
+  if (link.kind === 'reset') { setAuthMode('reset'); linkHash = link.hash; return; }
+  // plantilla por defecto: la sesión viene en la dirección; el servidor la valida antes de usarla
+  const r = await apiJson('api/auth/sesion', { method: 'POST', body: JSON.stringify({ access: link.access, refresh: link.refresh, expiresIn: link.expiresIn }) }).catch(() => null);
+  if (!r || !r.ok) { setAuthMode('up'); return authMsg((r && r.mensaje) || 'No hay conexión con el servidor.'); }
+  if (link.type === 'recovery') { setAuthMode('reset'); resetSession = r; return; }
+  return afterVerified(r);
+}
 async function finishLogin(sesion) {
   saveAuth(sesion); upStep = 1; upEmail = ''; upSession = null;
   $('authPass').value = ''; $('authCode').value = ''; $('authUser').value = '';
@@ -733,6 +791,23 @@ $('authForm').onsubmit = async e => {
   e.preventDefault();
   const go = $('authGo'); go.disabled = true; authMsg('');
   try {
+    if (authMode === 'confirm') {
+      const r = await apiJson('api/auth/verificar', { method: 'POST', body: JSON.stringify({ token_hash: linkHash }) });
+      if (!r.ok) { setAuthMode('up'); upStep = 1; paintAuth(); return authMsg(r.mensaje || 'No se ha podido confirmar el correo.'); }
+      return await afterVerified(r);
+    }
+    if (authMode === 'reset') {
+      const password = $('authPass').value;
+      if (password.length < 5) return authMsg('La contraseña tiene que tener al menos 5 caracteres.');
+      if (!resetSession) {
+        const v = await apiJson('api/auth/verificar', { method: 'POST', body: JSON.stringify({ token_hash: linkHash, tipo: 'recovery' }) });
+        if (!v.ok) { setAuthMode('in'); return authMsg(v.mensaje || 'El enlace ya no vale. Vuelve a pedirlo desde «¿Olvidaste la contraseña?».'); }
+        resetSession = v;
+      }
+      const r = await apiJson('api/auth/nueva-clave', { method: 'POST', headers: { authorization: 'Bearer ' + resetSession.sesion.access }, body: JSON.stringify({ password }) });
+      if (!r.ok) { if (r.status === 401) { setAuthMode('in'); } return authMsg(r.mensaje || 'No se ha podido cambiar la contraseña.'); }
+      return await afterVerified(resetSession);
+    }
     if (authMode === 'in') {
       const id = $('authEmail').value.trim().toLowerCase(), password = $('authPass').value;
       if (!id) return authMsg('Escribe tu correo o tu nombre de usuario.');
@@ -751,9 +826,7 @@ $('authForm').onsubmit = async e => {
       if (!/^\d{6,10}$/.test(codigo)) return authMsg('Escribe el código que te ha llegado al correo.');
       const r = await apiJson('api/auth/verificar', { method: 'POST', body: JSON.stringify({ email: upEmail, codigo }) });
       if (!r.ok) return authMsg(r.mensaje || 'El código no es correcto.');
-      if (r.completa) return await finishLogin(r.sesion);           // ese correo ya tenía cuenta: el código sirve para entrar
-      upSession = r.sesion; upStep = 3; paintAuth(); setTimeout(() => $('authUser').focus(), 50);
-      return;
+      return await afterVerified(r);
     }
     const usuario = $('authUser').value.trim().toLowerCase(), password = $('authPass').value;
     if (!/^[a-z0-9._]{3,20}$/.test(usuario)) return authMsg('El nombre de usuario tiene que tener de 3 a 20 caracteres: letras sin tildes, números, punto o guion bajo.');
@@ -792,6 +865,8 @@ setTimeout(hideBoot, 8000);                                     // por si el ser
 Promise.all([probeBridge(), apiJson('api/config').then(c => { authOn = !!(c && c.auth); }).catch(() => { authOn = false; })]).then(async () => {
   paintAccount();
   if (!authOn) { startApp(); return hideBoot(); }
+  const link = readLink();
+  if (link) { if (auth && link.kind === 'error') { /* ya había sesión: se sigue dentro */ } else { await handleLink(link); return hideBoot(); } }
   if (!auth) { $('bubble').textContent = ''; showLogin(''); return hideBoot(); }
   if (!(await freshToken())) return hideBoot();                 // la sesión ya no vale: freshToken ha enseñado el login
   paintAccount(); startApp(); hideBoot(); pullProfile().then(() => refresh());

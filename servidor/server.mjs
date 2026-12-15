@@ -40,6 +40,9 @@ if (existsSync(envFile)) {
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_ANON_KEY || '';
 const PORT = Number(process.env.PORT) || 8788;
+// Dirección pública de la app (opcional). Es adonde llevan los botones de los correos. Si no se pone, se usa la
+// dirección desde la que se ha abierto la app. Supabase solo la acepta si está en su lista de «Redirect URLs».
+const APP_URL = (process.env.APP_URL || '').replace(/\/+$/, '');
 const AUTH = !!(SB_URL && SB_KEY);
 if (SB_KEY && /service_role|^sb_secret_/.test(SB_KEY + (decodeJwtRole(SB_KEY) || ''))) {
   console.error('SUPABASE_ANON_KEY tiene una clave secreta (service_role). Pon la clave pública («anon» o «publishable»).');
@@ -71,6 +74,8 @@ async function readBody(req, limit = 16 * 1024) {
 async function readJson(req) {
   try { return JSON.parse((await readBody(req)).toString('utf8') || '{}'); } catch (e) { if (e.tooBig) throw e; return null; }
 }
+// Dirección a la que vuelven los enlaces de los correos (la propia app).
+const appUrl = req => (APP_URL || origin(req)) + '/';
 function origin(req) {
   const proto = (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (req.socket.encrypted ? 'https' : 'http');
   return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
@@ -130,6 +135,12 @@ const validPass = p => typeof p === 'string' && p.length >= 5 && p.length <= 128
 // Nombre de usuario: de 3 a 20 letras minúsculas sin tildes, números, punto o guion bajo. Nunca lleva @, así se distingue del correo.
 const validUser = u => typeof u === 'string' && /^[a-z0-9._]{3,20}$/.test(u);
 const rpc = (fn, args) => sb(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args });
+// Añade a la sesión su nombre de usuario; «completa» dice si la cuenta ya lo tiene (si no, falta el paso 3).
+async function withUsuario(ses, id) {
+  const u = await sb(`/rest/v1/usuarios?id=eq.${encodeURIComponent(id || '')}&select=usuario`, { token: ses.access });
+  const usuario = u.ok && Array.isArray(u.data) && u.data[0] ? u.data[0].usuario : '';
+  return { completa: !!usuario, sesion: { ...ses, usuario } };
+}
 
 async function userFromToken(req) {
   const h = req.headers.authorization || '';
@@ -199,7 +210,7 @@ async function api(req, res, url) {
     const b = await readJson(req);
     const email = String(b?.email || '').trim().toLowerCase();
     if (!validEmail(email)) return fail(res, 'correo', 'Escribe un correo válido.');
-    const r = await sb('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } });
+    const r = await sb('/auth/v1/otp?redirect_to=' + encodeURIComponent(appUrl(req)), { method: 'POST', body: { email, create_user: true } });
     if (!r.ok) {
       const code = String(r.data?.error_code || r.data?.code || ''), msg = String(r.data?.msg || r.data?.message || '');
       if (/email_address_not_authorized/.test(code) || /not authorized/i.test(msg)) return fail(res, 'correo-no-permitido', 'Ahora mismo no se pueden enviar códigos a ese correo (falta configurar el envío de correos en Supabase).', 400);
@@ -209,22 +220,43 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, mensaje: `Te hemos enviado un código a ${email}.` });
   }
 
+  // Comprueba el código de 6 cifras (con el correo) o el botón del correo (token_hash). El botón no lleva a Supabase
+  // directamente sino a la app, y la app lo comprueba solo cuando la persona pulsa «Continuar»: así los antivirus y
+  // los lectores de correo que abren los enlaces solos no gastan el enlace antes de tiempo.
   if (req.method === 'POST' && p === '/api/auth/verificar') {
     if (limited(req, 'verificar')) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un minuto.', 429);
     const b = await readJson(req);
-    const email = String(b?.email || '').trim().toLowerCase(), codigo = String(b?.codigo || '').replace(/\s+/g, '');
-    if (!validEmail(email)) return fail(res, 'correo', 'Escribe un correo válido.');
-    if (!/^\d{6,10}$/.test(codigo)) return fail(res, 'codigo', 'Escribe el código que te ha llegado al correo.');
-    const r = await sb('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token: codigo } });
+    const tipo = b?.tipo === 'recovery' ? 'recovery' : 'email';
+    let body;
+    if (typeof b?.token_hash === 'string' && b.token_hash) {
+      if (!/^[A-Za-z0-9_-]{20,200}$/.test(b.token_hash)) return fail(res, 'enlace', 'El enlace no es válido. Pide un código nuevo.');
+      body = { type: tipo, token_hash: b.token_hash };
+    } else {
+      const email = String(b?.email || '').trim().toLowerCase(), codigo = String(b?.codigo || '').replace(/\s+/g, '');
+      if (!validEmail(email)) return fail(res, 'correo', 'Escribe un correo válido.');
+      if (!/^\d{6,10}$/.test(codigo)) return fail(res, 'codigo', 'Escribe el código que te ha llegado al correo.');
+      body = { type: 'email', email, token: codigo };
+    }
+    const r = await sb('/auth/v1/verify', { method: 'POST', body });
     if (!r.ok || !r.data?.access_token) {
       if (r.status === 429) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un poco.', 429);
-      return fail(res, 'codigo', 'El código no es correcto o ha caducado. Revísalo o pide otro.', 400);
+      return body.token_hash
+        ? fail(res, 'enlace', 'Este enlace ya se ha usado o ha caducado. Pide uno nuevo desde la app.', 400)
+        : fail(res, 'codigo', 'El código no es correcto o ha caducado. Revísalo o pide otro.', 400);
     }
-    const ses = session(r.data);
-    const u = await sb(`/rest/v1/usuarios?id=eq.${encodeURIComponent(r.data.user?.id || '')}&select=usuario`, { token: ses.access });
-    const usuario = u.ok && Array.isArray(u.data) && u.data[0] ? u.data[0].usuario : '';
-    // Si el correo ya tenía la cuenta terminada, el código sirve para entrar sin más.
-    return json(res, 200, { ok: true, completa: !!usuario, sesion: { ...ses, usuario } });
+    return json(res, 200, { ok: true, ...(await withUsuario(session(r.data), r.data.user?.id)) });
+  }
+
+  // Enlaces antiguos de Supabase (plantilla por defecto): la app recibe la sesión en la dirección y la valida aquí.
+  if (req.method === 'POST' && p === '/api/auth/sesion') {
+    if (limited(req, 'verificar')) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un minuto.', 429);
+    const b = await readJson(req);
+    const access = typeof b?.access === 'string' ? b.access : '', refresh = typeof b?.refresh === 'string' ? b.refresh : '';
+    if (!access || access.length > 4096 || !refresh || refresh.length > 4096) return fail(res, 'enlace', 'El enlace no es válido. Pide un código nuevo.');
+    const u = await sb('/auth/v1/user', { token: access });
+    if (!u.ok || !u.data?.id) return fail(res, 'enlace', 'Este enlace ya se ha usado o ha caducado. Pide uno nuevo desde la app.', 401);
+    const ses = { access, refresh, expiresAt: Date.now() + Math.min(Number(b.expiresIn) || 3600, 3600) * 1000, email: u.data.email || '', usuario: u.data.user_metadata?.usuario || '' };
+    return json(res, 200, { ok: true, ...(await withUsuario(ses, u.data.id)) });
   }
 
   if (req.method === 'POST' && p === '/api/auth/completar') {
@@ -241,7 +273,8 @@ async function api(req, res, url) {
     // Primero la contraseña (si falla, se puede repetir sin más) y luego el nombre.
     const pw = await sb('/auth/v1/user', { method: 'PUT', token, body: { password, data: { usuario } } });
     if (pw.status === 401 || pw.status === 403) return fail(res, 'sesion', 'Ha caducado. Vuelve a pedir el código.', 401);
-    if (!pw.ok) { const [error, mensaje] = authError(pw.data); return fail(res, error, mensaje, pw.status >= 500 ? 502 : 400); }
+    // «same_password»: la cuenta ya tenía esa contraseña (por ejemplo, al repetir el paso 3). No es un error.
+    if (!pw.ok && !/same_password/.test(String(pw.data?.error_code || pw.data?.code || ''))) { const [error, mensaje] = authError(pw.data); return fail(res, error, mensaje, pw.status >= 500 ? 502 : 400); }
     const nu = await sb('/rest/v1/rpc/elegir_usuario', { method: 'POST', token, body: { p_usuario: usuario } });
     if (!nu.ok) {
       const msg = String(nu.data?.message || '');
@@ -265,14 +298,32 @@ async function api(req, res, url) {
     const b = await readJson(req);
     const email = String(b?.email || '').trim().toLowerCase();
     if (!validEmail(email)) return fail(res, 'correo', 'Para recuperar la contraseña escribe tu correo (no el nombre de usuario) y vuelve a pulsar.');
-    await sb('/auth/v1/recover', { method: 'POST', body: { email } });
+    const rr = await sb('/auth/v1/recover?redirect_to=' + encodeURIComponent(appUrl(req)), { method: 'POST', body: { email } });
+    if (rr.status === 429) return fail(res, 'limite', 'Ya te hemos enviado un correo hace poco. Espera un minuto antes de pedir otro.', 429);
     // Misma respuesta exista o no la cuenta, para no revelar qué correos están registrados.
     return json(res, 200, { ok: true, mensaje: 'Si hay una cuenta con ese correo, te llegará un mensaje para cambiar la contraseña.' });
   }
 
+  // Nueva contraseña tras abrir el enlace de «¿Olvidaste la contraseña?» (con la sesión que da ese enlace).
+  if (req.method === 'POST' && p === '/api/auth/nueva-clave') {
+    if (limited(req, 'completar')) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un minuto.', 429);
+    const h = req.headers.authorization || '';
+    const token = h.startsWith('Bearer ') ? h.slice(7) : '';
+    if (!token || token.length > 4096) return fail(res, 'sesion', 'El enlace ha caducado. Vuelve a pedirlo desde «¿Olvidaste la contraseña?».', 401);
+    const b = await readJson(req);
+    if (!validPass(b?.password)) return fail(res, 'debil', 'La contraseña tiene que tener al menos 5 caracteres.');
+    const pw = await sb('/auth/v1/user', { method: 'PUT', token, body: { password: b.password } });
+    if (pw.status === 401 || pw.status === 403) return fail(res, 'sesion', 'El enlace ha caducado. Vuelve a pedirlo desde «¿Olvidaste la contraseña?».', 401);
+    if (!pw.ok) {
+      if (/same_password/.test(String(pw.data?.error_code || pw.data?.code || ''))) return fail(res, 'misma', 'Esa ya es tu contraseña. Elige una distinta o entra con ella.');
+      const [error, mensaje] = authError(pw.data); return fail(res, error, mensaje, pw.status >= 500 ? 502 : 400);
+    }
+    return json(res, 200, { ok: true });
+  }
+
   if (req.method === 'POST' && p === '/api/auth/salir') {
     const h = req.headers.authorization || '';
-    if (h.startsWith('Bearer ')) await sb('/auth/v1/logout', { method: 'POST', token: h.slice(7) }).catch(() => {});
+    if (h.startsWith('Bearer ')) await sb('/auth/v1/logout?scope=local', { method: 'POST', token: h.slice(7) }).catch(() => {});
     return json(res, 200, { ok: true });
   }
 
