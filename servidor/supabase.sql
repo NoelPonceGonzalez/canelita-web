@@ -89,6 +89,235 @@ end $$;
 revoke all on function public.elegir_usuario(text) from public, anon;
 grant execute on function public.elegir_usuario(text) to authenticated;
 
+-- ---------- Mascota de cada usuario ----------
+-- Vacía = todavía no ha elegido (la app usa el león y guarda la elección del dispositivo la primera vez).
+alter table public.perfiles add column if not exists mascota text;
+alter table public.perfiles drop constraint if exists perfiles_mascota_valida;
+alter table public.perfiles add constraint perfiles_mascota_valida check (mascota is null or mascota in ('leon', 'chihuahua', 'negro', 'pinguino'));
+
+-- ---------- Sensor vinculado a la cuenta ----------
+-- No se guarda ninguna contraseña: solo el permiso de sesión que da LibreLinkUp o Dexcom Share al vincular,
+-- cifrado por el servidor con SENSOR_KEY y atado al id del usuario. Cada uno solo ve y cambia el suyo.
+create table if not exists public.sensores (
+  id          uuid primary key references auth.users (id) on delete cascade,
+  proveedor   text not null check (proveedor in ('libre', 'dexcom')),
+  cuenta      text not null,                                  -- cuenta de seguidor, enmascarada (pa•••@gmail.com)
+  sesion      text not null,                                  -- permiso de sesión cifrado (AES-256-GCM)
+  estado      text not null default 'ok' check (estado in ('ok', 'caducada')),
+  vinculado   timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+alter table public.sensores enable row level security;
+drop policy if exists "sensor propio: leer"    on public.sensores;
+drop policy if exists "sensor propio: crear"   on public.sensores;
+drop policy if exists "sensor propio: cambiar" on public.sensores;
+drop policy if exists "sensor propio: borrar"  on public.sensores;
+create policy "sensor propio: leer"    on public.sensores for select to authenticated using ((select auth.uid()) = id);
+create policy "sensor propio: crear"   on public.sensores for insert to authenticated with check ((select auth.uid()) = id);
+create policy "sensor propio: cambiar" on public.sensores for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+create policy "sensor propio: borrar"  on public.sensores for delete to authenticated using ((select auth.uid()) = id);
+revoke all on public.sensores from anon;
+grant select, insert, update, delete on public.sensores to authenticated;
+-- Con qué cuenta se vinculó: la de la app Libre/LibreLink de quien lleva el sensor, una de seguidor (LibreLinkUp) o Dexcom Share.
+alter table public.sensores add column if not exists metodo text;
+alter table public.sensores drop constraint if exists sensores_metodo_valido;
+alter table public.sensores add constraint sensores_metodo_valido check (metodo is null or metodo in ('librelink', 'librelinkup', 'share'));
+
+-- ---------- Roles, planes y catálogo de mascotas ----------
+-- cuentas: rol (user/admin) y plan de cada usuario. El usuario lo lee pero no lo puede cambiar.
+create table if not exists public.cuentas (
+  id      uuid primary key references auth.users (id) on delete cascade,
+  rol     text not null default 'user' check (rol in ('user', 'admin')),
+  plan    text not null default 'gratis' check (plan in ('gratis')),   -- se añadirán planes al crear las suscripciones
+  creado  timestamptz not null default now()
+);
+alter table public.cuentas enable row level security;
+drop policy if exists "cuenta propia: leer" on public.cuentas;
+create policy "cuenta propia: leer" on public.cuentas for select to authenticated using ((select auth.uid()) = id);
+revoke all on public.cuentas from anon, authenticated;
+grant select on public.cuentas to authenticated;
+insert into public.cuentas (id) select id from auth.users on conflict (id) do nothing;
+
+create or replace function public.crear_cuenta() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.cuentas (id) values (new.id) on conflict (id) do nothing;
+  return new;
+end $$;
+revoke all on function public.crear_cuenta() from public, anon, authenticated;
+drop trigger if exists canelita_crear_cuenta on auth.users;
+create trigger canelita_crear_cuenta after insert on auth.users for each row execute function public.crear_cuenta();
+
+-- mascotas: catálogo. gratis = la tiene todo el mundo; si no, hace falta tenerla comprada (o ser admin).
+create table if not exists public.mascotas (
+  id      text primary key check (id ~ '^[a-z0-9_]{2,30}$'),
+  nombre  text not null,
+  gratis  boolean not null default false,
+  activa  boolean not null default true,
+  orden   int not null default 100
+);
+alter table public.mascotas enable row level security;
+drop policy if exists "catalogo: leer" on public.mascotas;
+create policy "catalogo: leer" on public.mascotas for select to anon, authenticated using (activa);
+revoke all on public.mascotas from anon, authenticated;
+grant select on public.mascotas to anon, authenticated;
+insert into public.mascotas (id, nombre, gratis, orden) values
+  ('leon', 'León', true, 1), ('chihuahua', 'Chihuahua', false, 2), ('negro', 'Perro negro', false, 3), ('pinguino', 'Pingüino', false, 4)
+on conflict (id) do nothing;
+-- Solo el león es gratis; el resto se desbloquea al comprarlo (o siendo admin).
+update public.mascotas set gratis = (id = 'leon') where id in ('leon', 'chihuahua', 'negro', 'pinguino');
+-- Colección: nombre propio, personalidad y precio (céntimos; vacío = gratis).
+alter table public.mascotas add column if not exists apodo text;
+alter table public.mascotas add column if not exists personalidad text;
+alter table public.mascotas add column if not exists precio_centimos int check (precio_centimos is null or precio_centimos > 0);
+alter table public.mascotas add column if not exists moneda text not null default 'EUR';
+update public.mascotas set apodo = 'Noel',    personalidad = 'Valiente y protector. Siempre a tu lado.',     precio_centimos = null where id = 'leon';
+update public.mascotas set apodo = 'Morgana', personalidad = 'Pequeña, nerviosa y llena de energía.',       precio_centimos = 299  where id = 'chihuahua';
+update public.mascotas set apodo = 'Black',   personalidad = 'Tranquilo y leal. Nada le quita la calma.',   precio_centimos = 299  where id = 'negro';
+update public.mascotas set apodo = 'Pablo',   personalidad = 'Elegante y curioso, siempre de etiqueta.',    precio_centimos = 299  where id = 'pinguino';
+
+-- mascotas_usuario: las que tiene cada uno aparte de las gratis (compras, regalos…). Solo lee las suyas.
+create table if not exists public.mascotas_usuario (
+  usuario  uuid not null references auth.users (id) on delete cascade,
+  mascota  text not null references public.mascotas (id),
+  origen   text not null default 'compra' check (origen in ('compra', 'regalo', 'promocion')),
+  creado   timestamptz not null default now(),
+  primary key (usuario, mascota)
+);
+alter table public.mascotas_usuario enable row level security;
+drop policy if exists "mascotas propias: leer" on public.mascotas_usuario;
+create policy "mascotas propias: leer" on public.mascotas_usuario for select to authenticated using ((select auth.uid()) = usuario);
+revoke all on public.mascotas_usuario from anon, authenticated;
+grant select on public.mascotas_usuario to authenticated;
+
+create or replace function public.puede_usar_mascota(p_usuario uuid, p_mascota text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.mascotas m where m.id = p_mascota and m.activa and (
+           m.gratis
+        or exists (select 1 from public.cuentas c where c.id = p_usuario and c.rol = 'admin')
+        or exists (select 1 from public.mascotas_usuario mu where mu.usuario = p_usuario and mu.mascota = m.id)));
+$$;
+revoke all on function public.puede_usar_mascota(uuid, text) from public, anon, authenticated;
+
+alter table public.perfiles drop constraint if exists perfiles_mascota_valida;
+alter table public.perfiles drop constraint if exists perfiles_mascota_catalogo;
+alter table public.perfiles add constraint perfiles_mascota_catalogo foreign key (mascota) references public.mascotas (id);
+create or replace function public.comprobar_mascota() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.mascota is not null and (tg_op = 'INSERT' or new.mascota is distinct from old.mascota)
+     and not public.puede_usar_mascota(new.id, new.mascota) then
+    raise exception 'mascota_bloqueada' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function public.comprobar_mascota() from public, anon, authenticated;
+drop trigger if exists canelita_comprobar_mascota on public.perfiles;
+create trigger canelita_comprobar_mascota before insert or update of mascota on public.perfiles for each row execute function public.comprobar_mascota();
+
+-- Dar o quitar el rol de administrador (solo desde el SQL Editor de Supabase):
+--   select public.asignar_rol('correo@ejemplo.com', 'admin');
+create or replace function public.asignar_rol(p_email text, p_rol text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid;
+begin
+  if p_rol not in ('user', 'admin') then raise exception 'rol_no_valido'; end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then raise exception 'usuario_no_encontrado'; end if;
+  insert into public.cuentas (id, rol) values (uid, p_rol) on conflict (id) do update set rol = excluded.rol;
+  return p_email || ' → ' || p_rol;
+end $$;
+revoke all on function public.asignar_rol(text, text) from public, anon, authenticated;
+
+-- ---------- Tienda: compras, desbloqueos y apodos ----------
+create table if not exists public.compras (
+  id               uuid primary key default gen_random_uuid(),
+  usuario          uuid not null references auth.users (id) on delete cascade,
+  mascota          text not null references public.mascotas (id),
+  proveedor        text not null default 'stripe' check (proveedor in ('stripe', 'apple', 'google', 'manual')),
+  referencia       text unique,
+  estado           text not null default 'pendiente' check (estado in ('pendiente', 'pagada', 'reembolsada', 'duplicada', 'fallida', 'cancelada')),
+  importe_centimos int  not null check (importe_centimos >= 0),
+  moneda           text not null default 'EUR',
+  creado           timestamptz not null default now(),
+  confirmado       timestamptz
+);
+create unique index if not exists compras_una_pagada on public.compras (usuario, mascota) where estado = 'pagada';
+create index if not exists compras_usuario on public.compras (usuario);
+alter table public.compras enable row level security;
+drop policy if exists "compras propias: leer" on public.compras;
+create policy "compras propias: leer" on public.compras for select to authenticated using ((select auth.uid()) = usuario);
+revoke all on public.compras from anon, authenticated;
+grant select on public.compras to authenticated;
+
+alter table public.mascotas_usuario add column if not exists compra uuid references public.compras (id) on delete set null;
+alter table public.mascotas_usuario drop constraint if exists mascotas_usuario_origen_check;
+alter table public.mascotas_usuario add constraint mascotas_usuario_origen_check check (origen in ('compra', 'regalo', 'promocion', 'suscripcion'));
+
+create or replace function public.puedo_usar_mascota(p_mascota text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.puede_usar_mascota((select auth.uid()), p_mascota);
+$$;
+revoke all on function public.puedo_usar_mascota(text) from public, anon;
+grant execute on function public.puedo_usar_mascota(text) to authenticated;
+
+create table if not exists public.apodos (
+  usuario     uuid not null references auth.users (id) on delete cascade,
+  mascota     text not null references public.mascotas (id),
+  apodo       text not null check (char_length(apodo) between 1 and 20 and apodo !~ '[<>{}\\]' and apodo = btrim(apodo)),
+  actualizado timestamptz not null default now(),
+  primary key (usuario, mascota)
+);
+alter table public.apodos enable row level security;
+drop policy if exists "apodos propios: leer"    on public.apodos;
+drop policy if exists "apodos propios: crear"   on public.apodos;
+drop policy if exists "apodos propios: cambiar" on public.apodos;
+drop policy if exists "apodos propios: borrar"  on public.apodos;
+create policy "apodos propios: leer"    on public.apodos for select to authenticated using ((select auth.uid()) = usuario);
+create policy "apodos propios: crear"   on public.apodos for insert to authenticated with check ((select auth.uid()) = usuario and public.puedo_usar_mascota(mascota));
+create policy "apodos propios: cambiar" on public.apodos for update to authenticated using ((select auth.uid()) = usuario) with check ((select auth.uid()) = usuario and public.puedo_usar_mascota(mascota));
+create policy "apodos propios: borrar"  on public.apodos for delete to authenticated using ((select auth.uid()) = usuario);
+revoke all on public.apodos from anon, authenticated;
+grant select, insert, update, delete on public.apodos to authenticated;
+
+create or replace function public.conceder_compra(p_compra uuid, p_referencia text, p_importe int, p_moneda text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c public.compras;
+begin
+  select * into c from public.compras where id = p_compra for update;
+  if not found then return 'no-existe'; end if;
+  if c.estado = 'pagada' then return 'ya'; end if;
+  if c.estado in ('reembolsada', 'duplicada') then return c.estado; end if;
+  if p_importe <> c.importe_centimos or upper(p_moneda) <> upper(c.moneda) then
+    update public.compras set estado = 'fallida', referencia = coalesce(p_referencia, referencia) where id = c.id;
+    return 'importe';
+  end if;
+  if public.puede_usar_mascota(c.usuario, c.mascota) then
+    update public.compras set estado = 'duplicada', referencia = coalesce(p_referencia, referencia), confirmado = now() where id = c.id;
+    return 'duplicada';
+  end if;
+  update public.compras set estado = 'pagada', referencia = coalesce(p_referencia, referencia), confirmado = now() where id = c.id;
+  insert into public.mascotas_usuario (usuario, mascota, origen, compra) values (c.usuario, c.mascota, 'compra', c.id)
+    on conflict (usuario, mascota) do nothing;
+  return 'concedida';
+end $$;
+create or replace function public.revocar_compra(p_referencia text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c public.compras;
+begin
+  select * into c from public.compras where referencia = p_referencia for update;
+  if not found then return 'no-existe'; end if;
+  update public.compras set estado = 'reembolsada' where id = c.id;
+  delete from public.mascotas_usuario where compra = c.id;
+  return 'revocada';
+end $$;
+revoke all on function public.conceder_compra(uuid, text, int, text) from public, anon, authenticated;
+revoke all on function public.revocar_compra(text) from public, anon, authenticated;
+grant execute on function public.conceder_compra(uuid, text, int, text) to service_role;
+grant execute on function public.revocar_compra(text) to service_role;
+grant select, insert, update on public.compras to service_role;
+grant select, insert, delete on public.mascotas_usuario to service_role;
+
 -- IMPORTANTE (en el panel de Supabase, no aquí): las plantillas de los correos están en servidor/correos/.
 --   Authentication → Emails: "Confirm sign up" ← confirmar-registro.html, "Magic link or OTP" ← codigo-acceso.html,
 --   "Reset password" ← recuperar-contrasena.html.

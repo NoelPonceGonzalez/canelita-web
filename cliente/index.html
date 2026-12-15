@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Canelita</title>
-<meta name="claude:search" content="Canelita es una web para el móvil que enseña un número de glucosa en grande junto a un león 3D de estilo chibi. El león cambia de postura, de expresión y de animación según el número esté estable, subiendo, bajando, alto o bajo. Tiene fondo blanco, diseño minimalista y dos botones arriba para la fuente de datos y los rangos. Mascota virtual tipo Tamagotchi o Pou.">
+<meta name="claude:search" content="Canelita es una web para el móvil que enseña un número de glucosa en grande junto a una mascota 3D de estilo chibi (león, chihuahua, perro negro o pingüino) que se elige arriba. La mascota cambia de postura, de expresión y de animación según el número esté estable, subiendo, bajando, alto o bajo. Tiene fondo blanco, diseño minimalista y dos botones arriba para la fuente de datos y los rangos. Mascota virtual tipo Tamagotchi o Pou.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -119,11 +119,142 @@
   .boot.out { opacity:0; pointer-events:none; }
   @keyframes bootPulse { 50% { transform:scale(.94); } }
   @media (prefers-reduced-motion: reduce) { .boot img { animation:none; } }
+  /* conectar la glucosa: opciones en tarjetas y estado de la vinculación */
+  .srcopts { display:flex; flex-direction:column; gap:8px; margin:2px 0 14px; }
+  .srcopt { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:16px; border:2px solid transparent;
+            background:var(--fill); color:var(--ink); text-align:left; font:inherit; transition:background .2s, border-color .2s, box-shadow .2s; }
+  .srcopt:active { transform:scale(.99); }
+  .srcopt .ic { width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+  .srcopt .ic svg { width:20px; height:20px; }
+  .srcopt .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .srcopt .tx b { font-size:15px; font-weight:600; display:flex; align-items:center; gap:6px; }
+  .srcopt .tx > span { font-size:12.5px; color:var(--soft); }
+  .srcopt .tag { font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px; background:#e3f4ea; color:#1a7a45; }
+  .srcopt .tag.on { background:#e8eefc; color:#2f55c8; }
+  .srcopt .rd { width:20px; height:20px; border-radius:50%; border:2px solid #c7c7cc; flex:none; transition:border .15s; }
+  .srcopt.on { background:#fff; border-color:var(--ink); box-shadow:0 6px 18px rgba(0,0,0,.07); }
+  .srcopt.on .rd { border:6px solid var(--ink); }
+  .linked { border-radius:20px; padding:16px; margin:0 0 6px; background:linear-gradient(140deg, #effaf3, #eef3fe); }
+  .linked.bad { background:linear-gradient(140deg, #fff7e6, #fdefe6); }
+  .lk-head { display:flex; align-items:center; gap:12px; }
+  .lk-ico { width:48px; height:48px; border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 2px 8px rgba(0,0,0,.08); color:#1a7a45; }
+  .linked.bad .lk-ico { color:#9a6200; }
+  .lk-ico svg { width:26px; height:26px; }
+  .lk-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .lk-txt b { font-size:16px; font-weight:600; }
+  .lk-txt span { font-size:13px; color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .lk-status { display:flex; align-items:center; gap:8px; margin-top:12px; padding:9px 12px; border-radius:12px; background:rgba(255,255,255,.7); font-size:13px; font-weight:500; }
+  .lk-status .dot { width:8px; height:8px; border-radius:50%; background:#22a55a; flex:none; animation:lkpulse 2s infinite; }
+  .linked.bad .lk-status .dot { background:#e0a100; animation:none; }
+  @keyframes lkpulse { 0% { box-shadow:0 0 0 0 rgba(34,165,90,.45); } 70% { box-shadow:0 0 0 8px rgba(34,165,90,0); } 100% { box-shadow:0 0 0 0 rgba(34,165,90,0); } }
+  @media (prefers-reduced-motion: reduce) { .lk-status .dot { animation:none; } }
+  .lk-btns { display:flex; gap:8px; margin-top:10px; }
+  .lk-btns button { flex:1; height:42px; border:0; border-radius:12px; background:#fff; font-size:14px; font-weight:600; color:var(--ink); }
+  .lk-btns button:active { transform:scale(.98); }
+  .lk-btns .danger { color:#c0392b; }
+  .safe { display:flex; gap:8px; align-items:flex-start; margin:6px 0 2px; font-size:12px; line-height:1.45; color:var(--soft); }
+  .safe svg { width:15px; height:15px; flex:none; margin-top:1px; }
+  /* ---------- colección de mascotas ---------- */
+  .coll { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; background:#fff;
+          padding:env(safe-area-inset-top) 0 0; opacity:0; transform:translateY(24px); transition:opacity .28s ease, transform .32s cubic-bezier(.2,.8,.2,1); }
+  .coll.show { opacity:1; transform:none; }
+  .coll-top { display:flex; align-items:center; gap:8px; padding:12px 14px 6px; max-width:560px; width:100%; margin:0 auto; }
+  .coll-back, .coll-side { width:40px; height:40px; flex:none; }
+  .coll-back { border:0; border-radius:50%; background:var(--fill); display:flex; align-items:center; justify-content:center; color:var(--ink); }
+  .coll-back svg { width:20px; height:20px; }
+  .coll-title { flex:1; text-align:center; display:flex; flex-direction:column; gap:1px; }
+  .coll-title b { font-size:17px; font-weight:600; }
+  .coll-title span { font-size:12.5px; color:var(--soft); }
+  .coll-prog { height:4px; border-radius:4px; background:var(--fill); margin:6px auto 0; width:min(160px, 40vw); overflow:hidden; }
+  .coll-prog i { display:block; height:100%; width:0; border-radius:4px; background:linear-gradient(90deg, #f0a93b, #e07b39); transition:width .6s cubic-bezier(.2,.8,.2,1); }
+  .coll-seg { display:flex; gap:4px; padding:4px; margin:14px auto 0; border-radius:999px; background:var(--fill); width:max-content; max-width:calc(100% - 28px); }
+  .coll-seg button { border:0; background:none; height:34px; padding:0 14px; border-radius:999px; font:inherit; font-size:13px; font-weight:600; color:var(--soft); white-space:nowrap; transition:background .2s, color .2s, box-shadow .2s; }
+  .coll-seg button span { font-weight:500; opacity:.7; }
+  .coll-seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .coll-stage { position:relative; flex:1; min-height:200px; }
+  .coll-stage canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; cursor:grab; transition:filter .35s ease, opacity .25s ease; }
+  .coll-stage canvas:active { cursor:grabbing; }
+  .coll-stage.locked canvas { filter:grayscale(.92) brightness(1.04); opacity:.8; }
+  .coll-glow { position:absolute; left:50%; top:54%; width:min(72vw, 340px); aspect-ratio:1; transform:translate(-50%, -50%); border-radius:50%;
+               background:radial-gradient(circle, rgba(240,169,59,.22), rgba(240,169,59,0) 68%); transition:background .4s ease; pointer-events:none; }
+  .coll-stage.locked .coll-glow { background:radial-gradient(circle, rgba(142,142,147,.16), rgba(142,142,147,0) 68%); }
+  .coll-stage.party .coll-glow { animation:collparty .9s ease-out; }
+  @keyframes collparty { 0% { transform:translate(-50%, -50%) scale(.7); } 45% { transform:translate(-50%, -50%) scale(1.18); background:radial-gradient(circle, rgba(240,169,59,.42), rgba(240,169,59,0) 70%); } 100% { transform:translate(-50%, -50%) scale(1); } }
+  .coll-loading { position:absolute; left:50%; top:50%; width:28px; height:28px; margin:-14px; border-radius:50%; border:3px solid var(--fill); border-top-color:var(--ink); animation:collspin .8s linear infinite; }
+  @keyframes collspin { to { transform:rotate(360deg); } }
+  .coll-info { display:flex; flex-direction:column; align-items:center; text-align:center; padding:4px 24px calc(112px + env(safe-area-inset-bottom)); max-width:520px; width:100%; margin:0 auto; }
+  .coll-info h2 { margin:8px 0 2px; font-size:30px; font-weight:700; letter-spacing:-.02em; }
+  .coll-info p { margin:0; font-size:14px; line-height:1.45; color:var(--soft); min-height:20px; }
+  .coll-chip { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:600; background:var(--fill); color:var(--soft); }
+  .coll-chip::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .coll-chip.active { background:#e3f4ea; color:#1a7a45; }
+  .coll-chip.own { background:#e8eefc; color:#2f55c8; }
+  .coll-chip.locked::before { width:11px; height:11px; border-radius:0; background:none;
+      -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat;
+              mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat; background:currentColor; }
+  .coll-cta { margin-top:16px; width:100%; max-width:340px; height:52px; border:0; border-radius:16px; background:var(--ink); color:#fff; font:inherit; font-size:16px; font-weight:600;
+              display:flex; align-items:center; justify-content:center; gap:8px; transition:background .25s, color .25s, transform .15s; }
+  .coll-cta:active { transform:scale(.98); }
+  .coll-cta svg { width:18px; height:18px; }
+  .coll-cta.is-active { background:#e3f4ea; color:#1a7a45; }
+  .coll-cta.buy { background:linear-gradient(135deg, #1b1b1d, #3a3a3f); }
+  .coll-name { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; }
+  .coll-name h2 { margin:0 !important; }
+  .coll-edit { width:32px; height:32px; border:0; border-radius:50%; background:var(--fill); color:var(--soft); display:flex; align-items:center; justify-content:center; flex:none; }
+  .coll-edit svg { width:16px; height:16px; }
+  .coll-edit:hover { color:var(--ink); }
+  .coll-restore { margin-top:4px; border:0; background:none; padding:6px 10px; font:inherit; font-size:12.5px; font-weight:600; color:var(--soft); text-decoration:underline; text-underline-offset:3px; }
+  .coll-msg { min-height:18px; margin-top:10px; font-size:13px; color:var(--soft); }
+  .coll-msg.err { color:#c0392b; }
+  .coll-dock { position:absolute; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; align-items:center; gap:2px;
+               max-width:min(94vw, 480px); padding:7px; border-radius:999px; background:rgba(255,255,255,.86); backdrop-filter:blur(18px) saturate(1.4); -webkit-backdrop-filter:blur(18px) saturate(1.4);
+               box-shadow:0 10px 30px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.04); }
+  .dock-track { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; padding:3px 6px; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
+  .dock-track::-webkit-scrollbar { display:none; }
+  .dock-track.dragging { scroll-snap-type:none; scroll-behavior:auto; cursor:grabbing; }
+  .dock-empty { padding:0 14px; height:54px; display:flex; align-items:center; font-size:13px; font-weight:500; color:var(--soft); white-space:nowrap; }
+  .dock-item { position:relative; flex:none; width:54px; height:54px; padding:0; border:0; border-radius:50%; background:none; scroll-snap-align:center; transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+  .dock-item img { width:100%; height:100%; border-radius:50%; background:var(--fill); display:block; transition:filter .25s, opacity .25s, box-shadow .25s; -webkit-user-drag:none; user-select:none; }
+  .dock-item.sel { transform:scale(1.1); }
+  .dock-item.sel img { box-shadow:0 0 0 2.5px #fff, 0 0 0 5px var(--ink); }
+  .dock-item.locked img { filter:grayscale(1); opacity:.55; }
+  .dock-item.locked::after { content:''; position:absolute; right:-2px; bottom:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; background:#8e8e93 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/11px no-repeat; }
+  .dock-item.active::before { content:''; position:absolute; left:50%; bottom:-7px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:#22a55a; }
+  .dock-arrow { display:none; width:32px; height:32px; flex:none; border:0; border-radius:50%; background:none; color:var(--soft); align-items:center; justify-content:center; }
+  .dock-arrow svg { width:18px; height:18px; }
+  .dock-arrow:disabled { opacity:.25; }
+  @media (hover:hover) and (pointer:fine) { .dock-arrow { display:flex; } .dock-arrow:hover:not(:disabled) { background:var(--fill); color:var(--ink); } .dock-track { cursor:grab; } }
+  @media (max-height:640px) { .coll-info h2 { font-size:24px; } .coll-cta { height:46px; margin-top:12px; } .coll-seg { margin-top:8px; } }
+  @media (prefers-reduced-motion: reduce) { .coll, .coll-prog i, .dock-item { transition:none; } .coll-stage.party .coll-glow { animation:none; } }
+  /* elegir mascota: botón con su carita en la cabecera y una ventana con las cuatro */
+  .tool.pet { padding:0 9px 0 3px; gap:3px; }
+  .tool.pet img { width:30px; height:30px; border-radius:50%; flex:none; background:var(--fill); }
+  .tool.pet svg { width:14px; height:14px; color:var(--soft); }
+  .tool.pet.wait img { animation:petwait .8s ease-in-out infinite alternate; }
+  @keyframes petwait { from { transform:scale(.86); } to { transform:scale(1); } }
+  .petgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:4px 0 0; }
+  .petcard { position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; padding:16px 8px 13px; border-radius:18px;
+             border:2px solid transparent; background:var(--fill); font-size:14px; font-weight:600; color:var(--ink); transition:background .2s, border-color .2s, transform .15s; }
+  .petcard:active { transform:scale(.97); }
+  .petcard img { width:76px; height:76px; border-radius:50%; background:#fff; }
+  .petcard.on { background:#fff; border-color:var(--ink); box-shadow:0 6px 18px rgba(0,0,0,.08); }
+  .petcard.on::after { content:''; position:absolute; top:10px; right:10px; width:20px; height:20px; border-radius:50%; background:var(--ink)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat; }
+  .petcard.wait img { animation:petwait .8s ease-in-out infinite alternate; }
+  /* mascota que la cuenta aún no tiene (la tienda llegará más adelante) */
+  .petcard.locked { color:var(--soft); }
+  .petcard.locked img { filter:grayscale(1); opacity:.45; }
+  .petcard.locked::after { content:''; position:absolute; top:10px; right:10px; width:22px; height:22px; border-radius:50%; background:#8e8e93 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/12px no-repeat; }
+  /* aviso discreto en las opciones: solo lo ve una cuenta de administrador */
+  .adminbar { display:flex; align-items:center; gap:7px; margin:0 0 12px; padding:7px 11px; border-radius:11px; background:#0f0f10; color:#fff; font-size:12px; font-weight:600; }
+  .adminbar svg { width:14px; height:14px; flex:none; }
+  .adminbar span { font-weight:500; opacity:.7; }
+  .rolepill { display:inline-block; margin-left:6px; padding:2px 8px; border-radius:999px; background:#0f0f10; color:#fff; font-size:11px; font-weight:600; vertical-align:2px; }
   /* login */
   .auth { position:fixed; inset:0; z-index:50; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center;
           padding:calc(env(safe-area-inset-top) + 24px) 26px calc(env(safe-area-inset-bottom) + 20px); overflow-y:auto;
           -webkit-user-select:auto; user-select:auto; }
-  /* sin fundido propio: si apareciera desde transparente, se vería la app (y el león) a través durante un momento */
+  /* sin fundido propio: si apareciera desde transparente, se vería la app (y la mascota) a través durante un momento */
   @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
   .auth .card { width:100%; max-width:360px; display:flex; flex-direction:column; }
   .auth .logo { width:88px; height:88px; border-radius:24px; align-self:center; box-shadow:0 12px 30px rgba(140,90,30,.22); }
@@ -167,6 +298,7 @@
 <header>
   <h1 id="brand">Canelita</h1>
   <div class="tools">
+    <button class="tool pet" id="btnPet" aria-label="Cambiar de mascota" aria-haspopup="dialog"><img id="petFace" src="assets/avatares/leon.webp" width="30" height="30" alt=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="tool" id="btnSource" aria-label="Fuente de la glucosa"><span class="dot"></span><span id="chip">Conectar</span></button>
     <button class="tool icon" id="btnRanges" aria-label="Rangos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
   </div>
@@ -201,12 +333,62 @@
   <button class="go" id="insGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Descargar app</button>
   <button class="how" id="insHow">¿No funciona?</button>
 </div>
-<p class="legal">Canelita acompaña. Para decidir, mira la app de tu sensor.<br>León 3D creado con Meshy AI (CC BY 4.0).</p>
+<p class="legal">Canelita acompaña. Para decidir, mira la app de tu sensor.<br>Mascotas 3D creadas con Meshy AI (CC BY 4.0).</p>
+
+
+<section class="coll" id="coll" hidden aria-label="Colección de mascotas">
+  <header class="coll-top">
+    <button type="button" class="coll-back" id="collBack" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="coll-title"><b>Tu colección</b><span id="collCount"></span></div>
+    <span class="coll-side" aria-hidden="true"></span>
+  </header>
+  <div class="coll-prog" aria-hidden="true"><i id="collBar"></i></div>
+  <div class="coll-seg" role="tablist" aria-label="Categoría">
+    <button type="button" role="tab" id="segOwn" class="on">Desbloqueadas <span id="segOwnN"></span></button>
+    <button type="button" role="tab" id="segLocked">Por desbloquear <span id="segLockedN"></span></button>
+  </div>
+  <div class="coll-stage" id="collStage">
+    <div class="coll-glow" id="collGlow"></div>
+    <canvas id="collCanvas" aria-label="Vista de la mascota. Arrastra para girarla."></canvas>
+    <span class="coll-loading" id="collLoading" hidden></span>
+  </div>
+  <div class="coll-info">
+    <span class="coll-chip" id="collChip"></span>
+    <div class="coll-name"><h2 id="collName"></h2><button type="button" class="coll-edit" id="collEdit" aria-label="Cambiar el apodo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
+    <p id="collDesc"></p>
+    <button type="button" class="coll-cta" id="collCta"></button>
+    <div class="coll-msg" id="collMsg" role="status"></div>
+    <button type="button" class="coll-restore" id="collRestore" hidden>Restaurar compras</button>
+  </div>
+  <nav class="coll-dock" aria-label="Mascotas">
+    <button type="button" class="dock-arrow" id="dockPrev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="dock-track" id="dockTrack" role="listbox" aria-label="Mascotas"></div>
+    <button type="button" class="dock-arrow" id="dockNext" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+</section>
+
+<dialog id="dlgApodo">
+  <h2 tabindex="-1" autofocus style="outline:none" id="apodoTitle">Ponle un apodo</h2>
+  <p id="apodoHelp">Solo lo verás tú. Su nombre original no cambia para nadie más.</p>
+  <label class="col">Apodo
+    <input id="apodoInput" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false">
+  </label>
+  <div class="err" id="apodoErr" style="margin-top:8px"></div>
+  <button type="button" class="forgot" id="apodoReset" style="padding:4px 0">Usar su nombre original</button>
+  <div class="row"><button data-close>Ahora no</button><button class="go" id="apodoSave">Guardar</button></div>
+</dialog>
 
 <dialog id="dlgSource">
-  <h2 tabindex="-1" autofocus style="outline:none">Fuente de la glucosa</h2>
+  <h2 tabindex="-1" autofocus style="outline:none">Conecta tu glucosa</h2>
   <p id="srcHelp"></p>
-  <label>Sensor
+  <div class="srcopts" id="srcOpts" role="radiogroup" aria-label="Cómo conectar la glucosa">
+    <button type="button" class="srcopt" role="radio" data-mode="libre" data-via="librelinkup"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.3c2.3.2 3.9 1.6 4.4 4.2"/></svg></span><span class="tx"><b>LibreLinkUp <span class="tag">Recomendado</span></b><span>Cuenta de seguidor de FreeStyle Libre</span></span><span class="rd" aria-hidden="true"></span></button>
+    <button type="button" class="srcopt" role="radio" data-mode="libre" data-via="librelink"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="tx"><b>FreeStyle Libre</b><span>Con la cuenta de la app Libre de quien lo lleva</span></span><span class="rd" aria-hidden="true"></span></button>
+    <button type="button" class="srcopt" role="radio" data-mode="dexcom" data-via=""><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c3.5 4 5.5 7.1 5.5 9.9a5.5 5.5 0 0 1-11 0c0-2.8 2-5.9 5.5-9.9z"/></svg></span><span class="tx"><b>Dexcom</b><span>Con Dexcom Share activado</span></span><span class="rd" aria-hidden="true"></span></button>
+    <button type="button" class="srcopt" role="radio" data-mode="nightscout" data-via=""><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5z"/></svg></span><span class="tx"><b>Nightscout</b><span>Tu propio sitio Nightscout</span></span><span class="rd" aria-hidden="true"></span></button>
+    <button type="button" class="srcopt" role="radio" data-mode="demo" data-via=""><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="tx"><b>Demo</b><span>Números inventados para probar</span></span><span class="rd" aria-hidden="true"></span></button>
+  </div>
+  <label hidden>Sensor
     <select id="srcMode">
       <option value="libre">FreeStyle Libre</option>
       <option value="dexcom">Dexcom</option>
@@ -214,6 +396,14 @@
       <option value="demo">Demo (números inventados)</option>
     </select>
   </label>
+  <div class="linked" id="srcLinked" hidden>
+    <div class="lk-head">
+      <span class="lk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/></svg></span>
+      <span class="lk-txt"><b id="lnkTitle"></b><span id="lnkAcc"></span></span>
+    </div>
+    <div class="lk-status" role="status"><span class="dot" aria-hidden="true"></span><span id="lnkState"></span></div>
+    <div class="lk-btns"><button type="button" id="lnkRelink">Volver a vincular</button><button type="button" class="danger" id="lnkUnlink">Desvincular</button></div>
+  </div>
   <div id="srcSensor">
     <label class="col"><span id="srcUserLabel">Correo</span>
       <input id="srcUser" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
@@ -221,6 +411,7 @@
     <label class="col">Contraseña
       <input id="srcPass" type="password" autocomplete="current-password">
     </label>
+    <p class="safe" id="srcSafe" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>La contraseña solo se usa una vez para pedir permiso de lectura. No se guarda en ningún sitio: tu cuenta de Canelita guarda solo ese permiso, cifrado.</span></p>
   </div>
   <div id="srcNs">
     <label class="col">Dirección de Nightscout
@@ -235,6 +426,7 @@
 </dialog>
 
 <dialog id="dlgRanges">
+  <div class="adminbar" id="adminBar" role="note" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6z"/><path d="M9 12l2 2 4-4"/></svg>Modo administrador<span>· todo desbloqueado</span></div>
   <div class="tabs" role="tablist">
     <button role="tab" class="on" id="tabRanges" autofocus>Tus rangos</button>
     <button role="tab" id="tabAnims">Animaciones</button>
@@ -255,7 +447,7 @@
     <div class="row"><button data-close>Cerrar</button></div>
   </div>
   <div id="paneAccount" hidden>
-    <div class="account"><div class="av" id="accAv">?</div><div><b id="accEmail"></b><span id="accSync">Tus rangos y tu fuente se guardan en tu cuenta.</span></div></div>
+    <div class="account"><div class="av" id="accAv">?</div><div><b id="accEmail"></b><span class="rolepill" id="accRole" hidden>Administrador</span><span id="accSync">Tus rangos y tu fuente se guardan en tu cuenta.</span></div></div>
     <p>Las contraseñas del sensor no se guardan en la cuenta: se quedan solo en este dispositivo.</p>
     <div class="row"><button data-close>Cerrar</button><button class="danger" id="btnLogout">Cerrar sesión</button></div>
   </div>
@@ -419,12 +611,36 @@ async function readSensor(cfg) {
   if (!j) throw new Error('El puente de glucosa no ha respondido bien.');
   if (!j.ok) { sensorSession = null; throw new Error(j.mensaje || 'No se ha podido leer el sensor.'); }
   sensorSession = j.sesion || null;
+  return keepReading(j);
+}
+function keepReading(j) {
   const l = j.lecturas || [];
   if (!l.length) return null;
   const latest = l[0], prev = l.find(e => e.time < latest.time && (latest.time - e.time) / 60000 <= MAX_GAP_MIN);
   const rate = j.ritmo != null ? j.ritmo : (prev ? (latest.mgdl - prev.mgdl) / ((latest.time - prev.time) / 60000) : null);
   sensorCache = { mgdl: latest.mgdl, time: latest.time, rate }; sensorCacheAt = Date.now();
   return sensorCache;
+}
+// Con cuenta de Canelita, el sensor va vinculado a la cuenta: el servidor guarda solo el permiso de lectura (cifrado)
+// y el móvil no guarda ninguna contraseña. Vale en cualquier dispositivo en el que se entre con la cuenta.
+const accountMode = () => authOn && !!auth;
+let sensorLink = null, relinking = false;
+async function loadSensorLink() {
+  const r = await authed('api/sensor').catch(() => null);
+  if (r && r.ok) sensorLink = { vinculado: r.vinculado, proveedor: r.proveedor, metodo: r.metodo, cuenta: r.cuenta, estado: r.estado };
+  else if (r && r.error === 'sin-clave') sensorLink = { vinculado: false, sinClave: true, mensaje: r.mensaje };
+  return sensorLink;
+}
+async function readLinked() {
+  if (sensorCache && Date.now() - sensorCacheAt < 55000) return sensorCache;          // como mucho una consulta por minuto
+  const j = await authed('api/sensor/lecturas', { method: 'POST', body: '{}' }).catch(() => null);
+  if (!j || !j.status) throw new Error('No hay conexión con el servidor de Canelita.');
+  if (!j.ok) {
+    if (j.error === 'caducada' && sensorLink) sensorLink.estado = 'caducada';
+    if (j.error === 'sin-vincular') sensorLink = { vinculado: false };
+    throw new Error(j.mensaje || 'No se ha podido leer el sensor.');
+  }
+  return keepReading(j);
 }
 // ¿Esta copia tiene el puente de glucosa? (publicada con Cloudflare o abierta con servidor-local.mjs). Si no, no se piden contraseñas.
 let bridge = false;
@@ -477,11 +693,18 @@ async function refresh() {
   try {
     if (source.mode === 'none') { previousZone = null; return paint('sin-valor', null, ''); }
     if (source.mode === 'nightscout' && !source.url) { previousZone = null; return paint('sin-valor', null, 'Falta la dirección de Nightscout. Toca arriba, en la fuente.'); }
-    if (source.mode === 'libre' || source.mode === 'dexcom') {
+    if ((source.mode === 'libre' || source.mode === 'dexcom') && accountMode()) {
+      if (!sensorLink) await loadSensorLink();
+      const name = source.mode === 'libre' ? 'FreeStyle Libre' : 'Dexcom';
+      if (!sensorLink) { previousZone = null; return paint('sin-valor', null, 'No se puede comprobar el sensor de tu cuenta. Revisa la conexión.'); }
+      if (sensorLink.sinClave) { previousZone = null; return paint('sin-valor', null, sensorLink.mensaje); }
+      if (!sensorLink.vinculado || sensorLink.proveedor !== source.mode) { previousZone = null; return paint('sin-valor', null, `Falta vincular ${name} a tu cuenta. Toca arriba, en la fuente.`); }
+      if (sensorLink.estado === 'caducada') { previousZone = null; return paint('sin-valor', null, `La vinculación con ${name} ha caducado. Toca arriba, en la fuente, para volver a vincularlo.`); }
+    } else if (source.mode === 'libre' || source.mode === 'dexcom') {
       if (!bridge) { previousZone = null; return paint('sin-valor', null, 'Esta copia de Canelita no puede leer el sensor: le falta el puente de glucosa. Ábrela desde la dirección publicada.'); }
       if (!(source.user && source.pass)) { previousZone = null; return paint('sin-valor', null, 'Falta conectar el sensor. Toca arriba, en la fuente.'); }
     }
-    const reading = source.mode === 'demo' ? await readDemo() : source.mode === 'nightscout' ? await readNightscout(source) : await readSensor(source);
+    const reading = source.mode === 'demo' ? await readDemo() : source.mode === 'nightscout' ? await readNightscout(source) : accountMode() ? await readLinked() : await readSensor(source);
     if (!reading) { previousZone = null; return paint('sin-valor', null, 'Todavía no hay ninguna glucosa reciente.'); }
     const age = (Date.now() - reading.time) / 60000;
     if (age > STALE_MIN) reading.rate = null;              // valor antiguo: se enseña, pero sin flecha ni estado de tendencia
@@ -505,27 +728,102 @@ const SRC_HELP = {
   dexcom: 'Usa el usuario y la contraseña de la cuenta Dexcom de quien lleva el sensor, con «Compartir» activado. La contraseña se guarda solo en este dispositivo.',
   nightscout: 'Lee la glucosa de un sitio Nightscout propio.',
 };
+const SRC_LINK_HELP = {
+  librelinkup: 'Inicia sesión con la cuenta de LibreLinkUp que sigue a quien lleva el sensor. Quedará vinculada a tu cuenta de Canelita, en todos tus dispositivos.',
+  librelink: 'Inicia sesión con la cuenta de la app FreeStyle Libre (LibreLink) de quien lleva el sensor. Si Abbott no da la glucosa por esta vía, te diremos qué hacer.',
+  dexcom: 'Inicia sesión con la cuenta Dexcom de quien lleva el sensor (con «Compartir» activado). Quedará vinculada a tu cuenta de Canelita, en todos tus dispositivos.',
+};
+let srcIntro = '', srcVia = 'librelinkup';
+const VIA_NAME = { librelink: 'Cuenta de la app Libre', librelinkup: 'LibreLinkUp', share: 'Dexcom Share' };
+const linkVia = l => l.metodo || (l.proveedor === 'dexcom' ? 'share' : 'librelinkup');
+for (const b of $('srcOpts').children) b.onclick = () => {
+  $('srcMode').value = b.dataset.mode; if (b.dataset.via) srcVia = b.dataset.via;
+  relinking = false; $('srcErr').textContent = ''; showSourceFields();
+};
+function agoText(t) {
+  const mins = Math.round((Date.now() - t) / 60000);
+  return mins < 1 ? 'ahora mismo' : mins < 60 ? `hace ${mins} min` : `hace ${Math.round(mins / 60)} h`;
+}
 function showSourceFields() {
   const m = $('srcMode').value, sensor = (m === 'libre' || m === 'dexcom');
-  $('srcSensor').hidden = !(sensor && bridge); $('srcNs').hidden = m !== 'nightscout';
-  $('srcUserLabel').textContent = m === 'dexcom' ? 'Usuario de Dexcom' : 'Correo de LibreLinkUp';
-  $('srcHelp').textContent = sensor && !bridge ? 'Esta copia de Canelita es solo para ver la mascota: no puede leer el sensor. Elige la demo.' : SRC_HELP[m];
-  $('srcSave').disabled = sensor && !bridge; $('srcSave').style.opacity = sensor && !bridge ? .35 : 1;
+  const via = m === 'dexcom' ? 'share' : srcVia;
+  for (const b of $('srcOpts').children) { const on = b.dataset.mode === m && (m !== 'libre' || b.dataset.via === srcVia); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
+  const acc = sensor && accountMode(), name = m === 'dexcom' ? 'Dexcom' : 'FreeStyle Libre';
+  const linkedHere = acc && sensorLink && sensorLink.vinculado && sensorLink.proveedor === m && linkVia(sensorLink) === via && !relinking;
+  const blocked = sensor && (!bridge || (acc && sensorLink && sensorLink.sinClave));
+  $('srcLinked').hidden = !linkedHere;
+  $('srcSensor').hidden = !sensor || blocked || linkedHere; $('srcNs').hidden = m !== 'nightscout';
+  $('srcSafe').hidden = !acc;
+  $('srcUserLabel').textContent = m === 'dexcom' ? 'Usuario de Dexcom' : via === 'librelink' ? 'Correo de la app FreeStyle Libre' : 'Correo de LibreLinkUp';
+  let help = SRC_HELP[m];
+  if (sensor && !bridge) help = 'Esta copia de Canelita es solo para ver la mascota: no puede leer el sensor. Elige la demo.';
+  else if (acc && sensorLink && sensorLink.sinClave) help = sensorLink.mensaje;
+  else if (linkedHere && sensorLink.estado === 'caducada') help = `${name} ha cerrado el permiso de Canelita (pasa si cambias la contraseña o tras mucho tiempo). Pulsa «Vincular de nuevo».`;
+  else if (linkedHere) help = `${name} está vinculado a tu cuenta de Canelita: lo verás al entrar desde cualquier dispositivo.`;
+  else if (acc) help = (m === 'dexcom' ? SRC_LINK_HELP.dexcom : SRC_LINK_HELP[via]) + (sensorLink && sensorLink.vinculado && !linkedHere ? ` Sustituirá la vinculación actual (${VIA_NAME[linkVia(sensorLink)]}).` : '');
+  else if (sensor && via === 'librelink') help = 'Usa la cuenta de la app FreeStyle Libre (LibreLink) de quien lleva el sensor. La contraseña se guarda solo en este dispositivo.';
+  $('srcHelp').textContent = (srcIntro ? srcIntro + ' ' : '') + help;
+  $('srcSave').textContent = acc && !linkedHere && !blocked ? 'Vincular' : 'Guardar';
+  $('srcSave').disabled = blocked; $('srcSave').style.opacity = blocked ? .35 : 1;
+  if (linkedHere) {
+    const bad = sensorLink.estado === 'caducada';
+    $('srcLinked').classList.toggle('bad', bad);
+    $('lnkTitle').textContent = name; $('lnkAcc').textContent = VIA_NAME[via] + ' · ' + (sensorLink.cuenta || '');
+    $('lnkState').textContent = bad ? 'La vinculación ha caducado'
+      : 'Conectado' + (sensorCache && source.mode === m ? ' · última lectura ' + agoText(sensorCache.time) : '');
+    $('lnkRelink').textContent = bad ? 'Vincular de nuevo' : 'Volver a vincular';
+  }
 }
+$('lnkRelink').onclick = () => { relinking = true; $('srcUser').value = ''; $('srcPass').value = ''; $('srcErr').textContent = ''; showSourceFields(); $('srcUser').focus(); };
+let unlinkArmed = 0;
+$('lnkUnlink').onclick = async () => {
+  if (Date.now() > unlinkArmed) { unlinkArmed = Date.now() + 4000; $('lnkUnlink').textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { $('lnkUnlink').textContent = 'Desvincular'; }, 4000); return; }
+  unlinkArmed = 0; $('lnkUnlink').disabled = true;
+  const r = await authed('api/sensor', { method: 'DELETE' }).catch(() => null);
+  $('lnkUnlink').disabled = false; $('lnkUnlink').textContent = 'Desvincular';
+  if (!r || !r.ok) { $('srcErr').textContent = (r && r.mensaje) || 'No hay conexión con el servidor. Inténtalo otra vez.'; return; }
+  sensorLink = { vinculado: false }; sensorCache = null;
+  setSource({ ...source, mode: 'none', user: '', pass: '' });
+  showSourceFields();
+};
 $('srcMode').onchange = showSourceFields;
-function openSource() {
-  $('srcMode').value = source.mode === 'none' ? (bridge ? 'libre' : 'demo') : source.mode; $('nsUrl').value = source.url; $('nsToken').value = source.token;
-  $('srcUser').value = source.user; $('srcPass').value = source.pass; $('srcErr').textContent = '';
+function openSource(intro) {
+  srcIntro = typeof intro === 'string' ? intro : ''; relinking = false; unlinkArmed = 0;
+  $('srcMode').value = source.mode === 'none' ? (bridge ? (accountMode() && sensorLink && sensorLink.vinculado ? sensorLink.proveedor : 'libre') : 'demo') : source.mode;
+  srcVia = accountMode() && sensorLink && sensorLink.vinculado && sensorLink.proveedor === 'libre' ? linkVia(sensorLink) : (source.via || 'librelinkup');
+  $('nsUrl').value = source.url; $('nsToken').value = source.token;
+  $('srcUser').value = accountMode() ? '' : source.user; $('srcPass').value = accountMode() ? '' : source.pass; $('srcErr').textContent = '';
   showSourceFields(); $('dlgSource').showModal();
+  if (accountMode()) loadSensorLink().then(() => {
+    if (!$('dlgSource').open || relinking) return;
+    if (sensorLink && sensorLink.vinculado && sensorLink.proveedor === 'libre' && $('srcMode').value === 'libre') srcVia = linkVia(sensorLink);
+    showSourceFields();
+  });
 }
 function setSource(next) {
   source = next; store.set('canelitaSource', source); pushProfile(); previousZone = null; sensorSession = null; sensorCache = null; demoStart = performance.now(); refresh();
 }
-$('btnSource').onclick = openSource; $('ctaConnect').onclick = openSource;
+$('btnSource').onclick = () => openSource(); $('ctaConnect').onclick = () => openSource();
 $('ctaDemo').onclick = () => setSource({ ...source, mode: 'demo' });
-$('srcSave').onclick = () => {
+$('srcSave').onclick = async () => {
   const mode = $('srcMode').value;
-  const next = { mode, url: $('nsUrl').value.trim(), token: $('nsToken').value.trim(), user: source.user, pass: source.pass };
+  if ((mode === 'libre' || mode === 'dexcom') && accountMode()) {
+    const via = mode === 'dexcom' ? 'share' : srcVia;
+    const linkedHere = sensorLink && sensorLink.vinculado && sensorLink.proveedor === mode && linkVia(sensorLink) === via && !relinking;
+    if (linkedHere) { $('dlgSource').close(); return setSource({ ...source, mode, via, user: '', pass: '' }); }
+    const usuario = $('srcUser').value.trim(), clave = $('srcPass').value;
+    if (!usuario || !clave) { $('srcErr').textContent = 'Escribe el usuario y la contraseña.'; return; }
+    $('srcErr').textContent = ''; $('srcSave').disabled = true; $('srcSave').textContent = 'Vinculando…';
+    const r = await authed('api/sensor/vincular', { method: 'POST', body: JSON.stringify({ sensor: mode, via, usuario, clave }) }).catch(() => null);
+    $('srcSave').disabled = false; $('srcSave').textContent = 'Vincular';
+    if (!r || !r.ok) { $('srcErr').textContent = (r && r.mensaje) || 'No hay conexión con el servidor. Inténtalo otra vez.'; return; }
+    $('srcPass').value = '';
+    sensorLink = { vinculado: true, proveedor: r.proveedor, metodo: r.metodo, cuenta: r.cuenta, estado: r.estado }; relinking = false;
+    $('dlgSource').close(); setSource({ ...source, mode, via, user: '', pass: '' });
+    keepReading(r); refresh();                                  // la primera lectura llega con la vinculación
+    return;
+  }
+  const next = { mode, via: mode === 'libre' ? srcVia : '', url: $('nsUrl').value.trim(), token: $('nsToken').value.trim(), user: source.user, pass: source.pass };
   if (mode === 'libre' || mode === 'dexcom') {
     next.user = $('srcUser').value.trim(); next.pass = $('srcPass').value;
     if (!next.user || !next.pass) { $('srcErr').textContent = 'Escribe el usuario y la contraseña.'; return; }
@@ -598,7 +896,7 @@ $('rngSave').onclick = () => {
    Si el servidor tiene el login configurado (/api/config → auth), hay que entrar para usar la app. Al entrar se traen
    los rangos y la fuente guardados; al cambiarlos se guardan. La sesión se renueva sola. Si el servidor no tiene login
    (por ejemplo la copia de Cloudflare), la app funciona como siempre, sin cuenta. */
-let authOn = false, auth = store.get('canelitaAuth', null), started = false;
+let authOn = false, pagosOn = false, auth = store.get('canelitaAuth', null), started = false;
 const saveAuth = a => { auth = a; if (a) store.set('canelitaAuth', a); else { try { localStorage.removeItem('canelitaAuth'); } catch {} } };
 async function apiJson(path, opts = {}) {
   const r = await fetch(path, { ...opts, headers: { 'content-type': 'application/json', ...(opts.headers || {}) }, cache: 'no-store' });
@@ -627,27 +925,44 @@ async function authed(path, opts = {}) {
   return r;
 }
 let pushTimer = 0;
-function pushProfile() {
+function pushProfile(extra) {
   if (!authOn || !auth) return;
   clearTimeout(pushTimer);
   pushTimer = setTimeout(async () => {
-    const r = await authed('api/perfil', { method: 'PUT', body: JSON.stringify({ rangos: ranges, fuente: { mode: source.mode, user: source.user, url: source.url } }) }).catch(() => null);
+    const r = await authed('api/perfil', { method: 'PUT', body: JSON.stringify({ rangos: ranges, fuente: { mode: source.mode, user: source.user, url: source.url }, ...(extra || {}) }) }).catch(() => null);
     $('accSync').textContent = r && r.ok ? 'Guardado en tu cuenta.' : 'No se ha podido guardar en tu cuenta. Se volverá a intentar al cambiar algo.';
   }, 400);
 }
 async function pullProfile() {
-  const r = await authed('api/perfil').catch(() => null);
+  const legacy = { mode: source.mode, user: source.user, pass: source.pass };   // sensor guardado en el móvil (versión anterior)
+  const [r] = await Promise.all([authed('api/perfil').catch(() => null), loadCuenta()]);
+  if (accountMode() && !petUnlocked(mascotId)) applyLocalPet(DEFAULT_MASCOT);   // la del móvil no está desbloqueada en esta cuenta
   if (!r || !r.ok) { $('accSync').textContent = (r && r.mensaje) || 'No se ha podido leer tu cuenta. Se usan los datos de este dispositivo.'; return; }
   if (r.email || r.usuario) { auth.email = r.email || auth.email; auth.usuario = r.usuario || auth.usuario || ''; saveAuth(auth); paintAccount(); }
   const p = r.perfil;
-  if (!p) return pushProfile();                                 // cuenta nueva: se sube lo que haya en este dispositivo
+  if (!p) { pushProfile({ mascota: mascotId }); return migrateSensor(legacy); }   // cuenta nueva: se sube lo de este dispositivo (y su mascota)
+  if (p.mascota) applyAccountPet(p.mascota);
+  else savePet(mascotId);                                       // aún no había elegido: se guarda la de este dispositivo (león si no hay)
   if (p.rangos) { ranges = { ...DEFAULT_RANGES, ...p.rangos }; store.set('canelitaRanges', ranges); }
   if (p.fuente) {
     const same = p.fuente.mode === source.mode && p.fuente.user === source.user;
     source = { ...source, mode: p.fuente.mode, user: p.fuente.user || '', url: p.fuente.url || '', pass: same ? source.pass : '', token: same ? source.token : '' };
     store.set('canelitaSource', source); sensorSession = null; sensorCache = null;
   }
-  $('accSync').textContent = 'Tus rangos y tu fuente se guardan en tu cuenta.';
+  $('accSync').textContent = 'Tus rangos, tu mascota y tu sensor se guardan en tu cuenta.';
+  migrateSensor(legacy);
+}
+// Si este móvil tenía el sensor con contraseña (versión anterior), se vincula a la cuenta una vez y se borra la contraseña.
+async function migrateSensor(legacy) {
+  const l = await loadSensorLink();
+  if (!(legacy.mode === 'libre' || legacy.mode === 'dexcom') || !legacy.user || !legacy.pass) return;
+  if (l && (l.vinculado || l.sinClave)) { if (l.vinculado) { source = { ...source, user: '', pass: '' }; store.set('canelitaSource', source); } return; }
+  const r = await authed('api/sensor/vincular', { method: 'POST', body: JSON.stringify({ sensor: legacy.mode, usuario: legacy.user, clave: legacy.pass }) }).catch(() => null);
+  if (r && r.ok) {
+    sensorLink = { vinculado: true, proveedor: r.proveedor, metodo: r.metodo, cuenta: r.cuenta, estado: r.estado };
+    source = { ...source, mode: legacy.mode, user: '', pass: '' }; store.set('canelitaSource', source); pushProfile();
+    keepReading(r); refresh();
+  }
 }
 function paintAccount() {
   $('tabAccount').disabled = !authOn;
@@ -722,8 +1037,9 @@ function showLogin(msg) {
 function signedOut(msg) {
   saveAuth(null);
   // al salir, este dispositivo olvida la fuente (con su contraseña) y vuelve a los rangos por defecto
-  source = { mode: 'none', url: '', token: '', user: '', pass: '' }; store.set('canelitaSource', source); sensorSession = null; sensorCache = null;
+  source = { mode: 'none', url: '', token: '', user: '', pass: '' }; store.set('canelitaSource', source); sensorSession = null; sensorCache = null; sensorLink = null; relinking = false; cuenta = null; paintRole();
   ranges = { ...DEFAULT_RANGES }; store.set('canelitaRanges', ranges);
+  store.set('canelitaMascota', DEFAULT_MASCOT); if (mascotId !== DEFAULT_MASCOT) loadMascot(DEFAULT_MASCOT);   // la de la cuenta vuelve al entrar
   previousZone = null; paint('sin-valor', null, ''); paintAccount();
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   showLogin(msg);
@@ -781,11 +1097,13 @@ async function handleLink(link) {
   if (link.type === 'recovery') { setAuthMode('reset'); resetSession = r; return; }
   return afterVerified(r);
 }
-async function finishLogin(sesion) {
-  saveAuth(sesion); upStep = 1; upEmail = ''; upSession = null;
+async function finishLogin(sesion, nueva) {
+  saveAuth(sesion); upStep = 1; upEmail = ''; upSession = null; sensorLink = null;
   $('authPass').value = ''; $('authCode').value = ''; $('authUser').value = '';
   $('auth').hidden = true; paintAccount();
-  await pullProfile(); startApp();
+  await pullProfile(); startApp(); handlePurchaseReturn();
+  // cuenta recién creada: siguiente paso, vincular el sensor
+  if (nueva && bridge && !(sensorLink && sensorLink.vinculado) && !$('dlgSource').open) openSource('¡Cuenta creada! Último paso: vincula tu sensor.');
 }
 $('authForm').onsubmit = async e => {
   e.preventDefault();
@@ -836,7 +1154,7 @@ $('authForm').onsubmit = async e => {
       if (r.status === 401) { upSession = null; upStep = 1; paintAuth(); }
       return authMsg(r.mensaje || 'No se ha podido crear la cuenta.');
     }
-    await finishLogin({ ...upSession, usuario: r.usuario || usuario });
+    await finishLogin({ ...upSession, usuario: r.usuario || usuario }, true);
   } catch { authMsg('No hay conexión con el servidor. Revisa internet y vuelve a intentarlo.'); }
   finally { go.disabled = false; }
 };
@@ -862,23 +1180,40 @@ paint('sin-valor', null, '');
 // La tapa de arranque (#boot) se quita cuando ya se sabe qué enseñar: la app o el login. Así no se ve la app un instante.
 function hideBoot() { const b = $('boot'); if (!b || b.classList.contains('out')) return; b.classList.add('out'); setTimeout(() => b.remove(), 250); }
 setTimeout(hideBoot, 8000);                                     // por si el servidor no responde nunca
-Promise.all([probeBridge(), apiJson('api/config').then(c => { authOn = !!(c && c.auth); }).catch(() => { authOn = false; })]).then(async () => {
+Promise.all([probeBridge(), apiJson('api/config').then(c => { authOn = !!(c && c.auth); pagosOn = !!(c && c.pagos); }).catch(() => { authOn = false; })]).then(async () => {
   paintAccount();
   if (!authOn) { startApp(); return hideBoot(); }
   const link = readLink();
   if (link) { if (auth && link.kind === 'error') { /* ya había sesión: se sigue dentro */ } else { await handleLink(link); return hideBoot(); } }
   if (!auth) { $('bubble').textContent = ''; showLogin(''); return hideBoot(); }
   if (!(await freshToken())) return hideBoot();                 // la sesión ya no vale: freshToken ha enseñado el login
-  paintAccount(); startApp(); hideBoot(); pullProfile().then(() => refresh());
+  paintAccount(); startApp(); hideBoot(); pullProfile().then(() => { refresh(); handlePurchaseReturn(); });
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 // Si la app ya estaba abierta en esta pestaña y se abre un enlace del correo en ella, solo cambia la parte tras el #.
 window.addEventListener('hashchange', () => { if (!authOn) return; const link = readLink(); if (link) handleLink(link); });
 
 /* ---------- mascota 3D ----------
-   assets/leon_canelita.glb: el león de Meshy con párpados, boca, nariz y melena movibles añadidos en Blender y 19
-   animaciones propias (canelita_*). Aquí solo se decide qué clip suena según la glucosa, se encadenan los cambios de
-   postura y se añaden el parpadeo, la sombra, las estrellas del mareo y las «z». */
+   Cada mascota es un modelo de Meshy al que en Blender se le han añadido párpados, boca y nariz movibles (y melena
+   u orejas, cola y mechones con inercia) y las mismas 19 animaciones propias (canelita_*). Aquí solo se decide qué
+   clip suena según la glucosa, se encadenan los cambios de postura y se añaden el parpadeo, la sombra, las estrellas
+   del mareo y las «z». Para añadir otra mascota basta con su archivo, su carita y una línea en MASCOTS. */
+const MASCOTS = {                                  // lid: giro del hueso del párpado para cerrar del todo · head: hueso de la cabeza
+  leon:      { label: 'León',        file: 'assets/leon_canelita.glb',      lid: 2.23, head: 'head_02' },
+  chihuahua: { label: 'Chihuahua',   file: 'assets/chihuahua_canelita.glb', lid: 1.36, head: 'head_03' },
+  negro:     { label: 'Perro negro', short: 'Negro', file: 'assets/negro_canelita.glb', lid: 1.18, head: 'head_02' },
+  pinguino:  { label: 'Pingüino',    file: 'assets/pinguino_canelita.glb',  lid: 0.82, head: 'head_02' },
+};
+// Nombre propio y personalidad de cada una (la cuenta los trae del catálogo «mascotas»; esto es por si no hay servidor).
+const PET_INFO = {
+  leon:      { apodo: 'Noel',    personalidad: 'Valiente y protector. Siempre a tu lado.' },
+  chihuahua: { apodo: 'Morgana', personalidad: 'Pequeña, nerviosa y llena de energía.' },
+  negro:     { apodo: 'Black',   personalidad: 'Tranquilo y leal. Nada le quita la calma.' },
+  pinguino:  { apodo: 'Pablo',   personalidad: 'Elegante y curioso, siempre de etiqueta.' },
+};
+const DEFAULT_MASCOT = 'leon';                     // la de quien entra por primera vez
+let mascotId = store.get('canelitaMascota', DEFAULT_MASCOT);
+if (!MASCOTS[mascotId]) mascotId = DEFAULT_MASCOT;
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -890,7 +1225,7 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(2.5, 5, 
 const PET_H = 2, MODEL_H = 0.75, K = PET_H / MODEL_H;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const AY = V(0, 1, 0);
-// sombra: una mancha suave que se calcula con la silueta real del león en cada momento (ver updateShadow)
+// sombra: una mancha suave que se calcula con la silueta real de la mascota en cada momento (ver updateShadow)
 const shadow = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -908,35 +1243,384 @@ const stars = new THREE.Group(); stars.scale.setScalar(0); scene.add(stars);
 }
 
 const pet = new THREE.Group(); pet.scale.setScalar(K); scene.add(pet);
-let mixer = null, clips = {}, bone = {}, loaded = false;
-const LID_CLOSED = 2.23;                         // giro del hueso del párpado para cerrar del todo (128°)
+let mixer = null, clips = {}, bone = {}, loaded = false, model = null;
+let LID_CLOSED = MASCOTS[mascotId].lid;          // giro del hueso del párpado para cerrar del todo (depende de la mascota)
 let lids = [], lidRest = [], lid = 0, blinkAt = 3, blinkEnd = 0;
 const samples = [];                              // puntos repartidos por el cuerpo, para calcular la sombra
 
-// El modelo se carga de assets/leon_canelita.glb. Donde ese tipo de archivo no se puede alojar, vale el mismo modelo
-// guardado como texto en assets/leon_canelita.json.
-function loadModel(done) {
-  new GLTFLoader().load('assets/leon_canelita.glb', done, undefined, async () => {
-    try {
-      const j = await (await fetch('assets/leon_canelita.json')).json(), txt = atob(j.glb), bin = new Uint8Array(txt.length);
-      for (let i = 0; i < txt.length; i++) bin[i] = txt.charCodeAt(i);
-      new GLTFLoader().parse(bin.buffer, '', done);
-    } catch { $('notice').textContent = 'No se ha podido cargar la mascota. Revisa la conexión y vuelve a abrir la página.'; }
+function loadModel(file, done) {
+  new GLTFLoader().load(file, done, undefined, () => {
+    $('notice').textContent = 'No se ha podido cargar la mascota. Revisa la conexión y vuelve a abrir la página.';
+    petButtons(mascotId, false);
   });
 }
-loadModel(gltf => {
-  const model = gltf.scene; pet.add(model);
-  model.traverse(o => {
-    if (o.isBone) bone[o.name] = o;
-    if (o.isMesh) o.frustumCulled = false;
-    if (o.isSkinnedMesh && o.material.name !== 'Parpado') { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 23) samples.push({ mesh: o, i }); }
+let loadSeq = 0;
+function loadMascot(id) {
+  const seq = ++loadSeq, cfg = MASCOTS[id];
+  petButtons(id, true);
+  loadModel(cfg.file, gltf => {
+    if (seq !== loadSeq) return;                                   // se eligió otra mientras cargaba
+    if (model) {                                                   // quitar la mascota anterior y dejar el reproductor a cero
+      loaded = false; mixer.stopAllAction(); pet.remove(model);
+      model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const k of ['map', 'normalMap']) o.material[k] && o.material[k].dispose(); o.material.dispose(); } });
+      bone = {}; clips = {}; samples.length = 0; updateShadow.pts = null; touched.clear();
+      action = null; queue = []; stepEnd = Infinity; posture = 'sit'; curName = null; onMain = false; sh.ok = false; centred = false; pet.position.set(0, 0, 0);
+    }
+    mascotId = id; LID_CLOSED = cfg.lid; petButtons(id, false);
+    model = gltf.scene; pet.add(model);
+    model.traverse(o => {
+      if (o.isBone) bone[o.name] = o;
+      if (o.isMesh) o.frustumCulled = false;
+      if (o.isSkinnedMesh && o.material.name !== 'Parpado') { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 23) samples.push({ mesh: o, i }); }
+    });
+    mixer = new THREE.AnimationMixer(model);
+    for (const c of gltf.animations) clips[c.name] = c;
+    lids = [bone.lidL, bone.lidR].filter(Boolean);                 // un hueso por párpado; en reposo está abierto
+    lidRest = lids.map(b => b.quaternion.clone());
+    loaded = true;
   });
-  mixer = new THREE.AnimationMixer(model);
-  for (const c of gltf.animations) clips[c.name] = c;
-  lids = [bone.lidL, bone.lidR].filter(Boolean);                 // un hueso por párpado; en reposo está abierto
-  lidRest = lids.map(b => b.quaternion.clone());
-  loaded = true;
+}
+// Rol, plan, permisos y mascotas desbloqueadas de la cuenta. Los decide el servidor; aquí solo se enseñan.
+let cuenta = null;
+async function loadCuenta() {
+  const r = await authed('api/cuenta').catch(() => null);
+  if (r && r.ok) cuenta = { rol: r.rol, plan: r.plan, permisos: r.permisos, mascotas: r.mascotas };
+  paintRole(); petButtons(mascotId, !loaded);
+  return cuenta;
+}
+const isAdmin = () => !!(cuenta && cuenta.rol === 'admin');
+// Sin cuenta (copia sin servidor) se pueden usar todas; con cuenta, las que el servidor diga.
+function petUnlocked(id) {
+  if (!accountMode() || !cuenta) return true;
+  const m = cuenta.mascotas.find(x => x.id === id);
+  return !!(m && m.desbloqueada);
+}
+function paintRole() { $('accRole').hidden = !isAdmin(); $('adminBar').hidden = !isAdmin(); }
+// Botón de la cabecera: la carita de la mascota activa; abre la colección. La elección va con la cuenta
+// (perfiles.mascota); en el dispositivo solo se guarda una copia para enseñarla al abrir sin esperar a la red.
+function petButtons(id, waiting) {
+  $('petFace').src = `assets/avatares/${id}.webp`; $('btnPet').classList.toggle('wait', waiting);
+  $('btnPet').setAttribute('aria-label', `Mascota: ${petData(id).apodo}. Abrir tu colección`);
+  if (collOpen) paintCollection();
+}
+$('btnPet').onclick = () => openCollection();
+
+// Datos de una mascota para la colección: los del servidor si hay cuenta; si no, los locales (todas disponibles).
+function petData(id) {
+  const m = cuenta && cuenta.mascotas.find(x => x.id === id);
+  const base = PET_INFO[id] || { apodo: MASCOTS[id].label, personalidad: '' };
+  const original = (m && m.apodo) || base.apodo;
+  return { id, especie: MASCOTS[id].label, original, apodo: (m && m.miApodo) || original, propio: !!(m && m.miApodo),
+           personalidad: (m && m.personalidad) || base.personalidad, desbloqueada: petUnlocked(id), precio: m ? m.precio : null };
+}
+const money = p => p ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: p.moneda || 'EUR' }).format(p.centimos / 100) : '';
+
+/* ---------- colección ---------- */
+let collOpen = false, collSel = null, collCat = 'own', collMsgTimer = 0;
+const petIds = () => Object.keys(MASCOTS).filter(id => !(accountMode() && cuenta) || cuenta.mascotas.some(m => m.id === id));
+function openCollection() {
+  if (collOpen) return;
+  collOpen = true; collSel = mascotId; collCat = petUnlocked(mascotId) ? 'own' : 'locked';
+  $('coll').hidden = false; requestAnimationFrame(() => $('coll').classList.add('show'));
+  try { history.pushState({ coleccion: true }, ''); } catch {}
+  initPreview(); paintCollection(true); selectInCollection(collSel, true);
+  pv.run = true; pv.last = performance.now(); requestAnimationFrame(pvFrame);
+  setTimeout(() => $('collBack').focus(), 50);
+}
+function closeCollection(fromHistory) {
+  if (!collOpen) return;
+  collOpen = false; pv.run = false; $('coll').classList.remove('show');
+  setTimeout(() => { if (!collOpen) $('coll').hidden = true; }, 320);
+  if (!fromHistory) { try { if (history.state && history.state.coleccion) history.back(); } catch {} }
+  $('btnPet').focus();
+}
+$('collBack').onclick = () => closeCollection();
+window.addEventListener('popstate', () => { if (collOpen) closeCollection(true); });
+document.addEventListener('keydown', e => { if (collOpen && e.key === 'Escape' && !document.querySelector('dialog[open]')) closeCollection(); });
+$('segOwn').onclick = () => setCategory('own'); $('segLocked').onclick = () => setCategory('locked');
+function setCategory(cat) {
+  collCat = cat; paintCollection(true);
+  const list = idsIn(cat);
+  if (list.length && !list.includes(collSel)) selectInCollection(list.includes(mascotId) ? mascotId : list[0]);
+}
+const idsIn = cat => petIds().filter(id => (cat === 'own') === petUnlocked(id));
+function paintCollection(rebuild) {
+  const all = petIds(), own = idsIn('own'), locked = idsIn('locked');
+  $('collCount').textContent = `${own.length} de ${all.length} desbloqueadas`;
+  $('collBar').style.width = (all.length ? own.length / all.length * 100 : 0) + '%';
+  $('segOwnN').textContent = own.length; $('segLockedN').textContent = locked.length;
+  $('segOwn').classList.toggle('on', collCat === 'own'); $('segLocked').classList.toggle('on', collCat === 'locked');
+  $('segOwn').setAttribute('aria-selected', collCat === 'own'); $('segLocked').setAttribute('aria-selected', collCat === 'locked');
+  const list = collCat === 'own' ? own : locked, track = $('dockTrack');
+  if (rebuild || track.dataset.ids !== list.join()) {
+    track.dataset.ids = list.join(); track.textContent = '';
+    if (!list.length) {
+      const e = document.createElement('span'); e.className = 'dock-empty';
+      e.textContent = collCat === 'locked' ? (isAdmin() ? 'Como admin, las tienes todas' : '¡Ya las tienes todas!') : 'Aún no tienes ninguna';
+      track.append(e);
+    }
+    for (const id of list) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dock-item'; b.dataset.id = id; b.setAttribute('role', 'option');
+      b.innerHTML = `<img src="assets/avatares/${id}.webp" width="54" height="54" alt="" draggable="false">`;
+      b.onclick = () => { if (!dockDragged) selectInCollection(id); };
+      track.append(b);
+    }
+  }
+  for (const b of track.querySelectorAll('.dock-item')) {
+    const id = b.dataset.id, d = petData(id);
+    b.classList.toggle('sel', id === collSel); b.classList.toggle('active', id === mascotId); b.classList.toggle('locked', !d.desbloqueada);
+    b.setAttribute('aria-selected', id === collSel);
+    b.setAttribute('aria-label', `${d.apodo}, ${d.especie}` + (id === mascotId ? ', activa' : d.desbloqueada ? '' : ', bloqueada'));
+  }
+  const i = list.indexOf(collSel);
+  $('dockPrev').disabled = i <= 0; $('dockNext').disabled = i < 0 || i >= list.length - 1;
+  paintInfo();
+}
+function paintInfo() {
+  if (!collSel) return;
+  const d = petData(collSel), active = collSel === mascotId, chip = $('collChip'), cta = $('collCta');
+  $('collName').textContent = d.apodo;
+  $('collDesc').textContent = (d.propio ? `${d.original} · ` : '') + `${d.especie} · ${d.personalidad}`;
+  $('collEdit').hidden = !(d.desbloqueada && accountMode());
+  $('collRestore').hidden = !(accountMode() && pagosOn);
+  chip.className = 'coll-chip ' + (active ? 'active' : d.desbloqueada ? 'own' : 'locked');
+  chip.textContent = active ? 'Activa' : d.desbloqueada ? 'Desbloqueada' : 'Bloqueada';
+  $('collStage').classList.toggle('locked', !d.desbloqueada);
+  cta.classList.toggle('is-active', active); cta.classList.toggle('buy', !d.desbloqueada);
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const lock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  cta.innerHTML = active ? check + 'Mascota activa' : d.desbloqueada ? 'Activar mascota' : lock + `Desbloquear por ${money(d.precio) || '2,99 €'}`;
+  cta.setAttribute('aria-disabled', active);
+}
+function selectInCollection(id, first) {
+  if (!MASCOTS[id]) return;
+  const changed = id !== collSel || first;
+  collSel = id; collMsg('');
+  paintCollection();
+  const item = $('dockTrack').querySelector(`.dock-item[data-id="${id}"]`);
+  if (item) item.scrollIntoView({ behavior: first ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+  if (changed) loadPreview(id, first ? null : 'canelita_pata');
+}
+function collMsg(text, err) {
+  clearTimeout(collMsgTimer);
+  $('collMsg').textContent = text || ''; $('collMsg').classList.toggle('err', !!err);
+  if (text && !err) collMsgTimer = setTimeout(() => { $('collMsg').textContent = ''; }, 4500);
+}
+$('collCta').onclick = async () => {
+  const id = collSel, d = petData(id);
+  if (id === mascotId) return;
+  if (!d.desbloqueada) return buyPet(id);
+  $('collCta').disabled = true;
+  const r = await activatePet(id);
+  $('collCta').disabled = false;
+  if (!r.ok) return collMsg(r.mensaje, true);
+  collMsg(`${d.apodo} es ahora tu mascota.`);
+  paintCollection(); celebrate();
+};
+// Comprar: el servidor prepara el pago con Stripe y aquí solo se abre su página segura. La mascota no se desbloquea
+// hasta que Stripe confirma el cobro (al volver, o por su aviso al servidor).
+async function buyPet(id) {
+  const d = petData(id);
+  if (!accountMode()) return collMsg('Entra con tu cuenta de Canelita para desbloquear mascotas.', true);
+  if (!pagosOn) return collMsg(`Los pagos todavía no están activados en Canelita. No se te ha cobrado nada.`);
+  const cta = $('collCta'); cta.disabled = true; collMsg('Abriendo el pago seguro…');
+  const r = await authed('api/tienda/comprar', { method: 'POST', body: JSON.stringify({ mascota: id }) }).catch(() => null);
+  if (r && r.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) { location.href = r.url; return; }
+  cta.disabled = false;
+  if (r && r.error === 'ya-la-tienes') await loadCuenta().then(() => paintCollection());
+  collMsg((r && r.mensaje) || 'No se ha podido abrir el pago. Revisa la conexión.', true);
+}
+$('collRestore').onclick = async () => {
+  const b = $('collRestore'); b.disabled = true; collMsg('Buscando tus compras…');
+  const r = await authed('api/tienda/restaurar', { method: 'POST', body: '{}' }).catch(() => null);
+  b.disabled = false;
+  if (!r || !r.ok) return collMsg((r && r.mensaje) || 'No se ha podido comprobar. Revisa la conexión.', true);
+  setCuenta(r.cuenta); paintCollection(true);
+  collMsg(r.restauradas ? `Listo: ${r.restauradas === 1 ? 'se ha recuperado 1 mascota' : `se han recuperado ${r.restauradas} mascotas`}.` : 'Tus compras ya están todas al día.');
+};
+function setCuenta(c) { if (c) { cuenta = { rol: c.rol, plan: c.plan, permisos: c.permisos, mascotas: c.mascotas }; paintRole(); } }
+// Vuelta desde la página de pago de Stripe: #compra=ok&sesion=cs_… o #compra=cancelada
+let purchaseChecked = false;
+async function handlePurchaseReturn() {
+  if (purchaseChecked || !accountMode()) return;
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (!q.has('compra')) return;
+  purchaseChecked = true;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (q.get('compra') !== 'ok') { openCollection(); return collMsg('Compra cancelada. No se te ha cobrado nada.'); }
+  openCollection(); collMsg('Confirmando el pago…');
+  let r = null;
+  for (let i = 0; i < 6; i++) {                                // el pago puede tardar unos segundos en confirmarse
+    r = await authed('api/tienda/confirmar', { method: 'POST', body: JSON.stringify({ sesion: q.get('sesion') }) }).catch(() => null);
+    if (!r || !r.ok || r.estado !== 'pendiente') break;
+    await new Promise(res => setTimeout(res, 2500));
+  }
+  if (!r || !r.ok) return collMsg((r && r.mensaje) || 'No hemos podido confirmar el pago todavía. Pulsa «Restaurar compras» en un momento.', true);
+  setCuenta(r.cuenta);
+  const id = MASCOTS[r.mascota] ? r.mascota : collSel;
+  collCat = 'own'; paintCollection(true); selectInCollection(id);
+  if (r.estado === 'concedida' || r.estado === 'ya') {
+    celebrate(); collMsg(`¡${petData(id).apodo} ya es tuya para siempre!`);
+    setTimeout(() => openNickname(id, true), 900);
+  } else if (r.estado === 'duplicada' || r.estado === 'reembolsada') collMsg('Ya tenías esta mascota: te hemos devuelto el dinero.');
+  else if (r.estado === 'pendiente') collMsg('Tu banco aún está confirmando el pago. Se desbloqueará sola en cuanto llegue.');
+  else collMsg('No se ha podido completar la compra. No se ha desbloqueado nada; si se te ha cobrado, escríbenos.', true);
+}
+// Apodo propio: solo para el usuario; el nombre original sigue igual para los demás.
+let nickFor = null;
+function openNickname(id, recienComprada) {
+  const d = petData(id); nickFor = id;
+  $('apodoTitle').textContent = recienComprada ? `¡${d.original} ya es tuya!` : `Apodo de ${d.original}`;
+  $('apodoHelp').textContent = (recienComprada ? '¿Quieres ponerle un apodo? ' : '') + 'Solo lo verás tú. Su nombre original no cambia para nadie más.';
+  $('apodoInput').value = d.propio ? d.apodo : ''; $('apodoInput').placeholder = d.original; $('apodoErr').textContent = '';
+  $('apodoReset').hidden = !d.propio;
+  $('dlgApodo').showModal(); setTimeout(() => $('apodoInput').focus(), 50);
+}
+$('collEdit').onclick = () => { if (collSel) openNickname(collSel, false); };
+async function saveNickname(apodo) {
+  const v = apodo.replace(/\s+/g, ' ').trim();
+  if (v.length > 20) return $('apodoErr').textContent = 'Como mucho 20 caracteres.';
+  if (/[<>{}\\]/.test(v)) return $('apodoErr').textContent = 'No puede llevar < > { } ni \\.';
+  $('apodoSave').disabled = true;
+  const r = await authed('api/mascotas/apodo', { method: 'PUT', body: JSON.stringify({ mascota: nickFor, apodo: v }) }).catch(() => null);
+  $('apodoSave').disabled = false;
+  if (!r || !r.ok) return $('apodoErr').textContent = (r && r.mensaje) || 'No se ha podido guardar. Revisa la conexión.';
+  setCuenta(r.cuenta); $('dlgApodo').close(); paintCollection(); petButtons(mascotId, !loaded);
+  collMsg(v ? `Ahora se llama ${v}.` : `Vuelve a llamarse ${petData(nickFor).original}.`);
+}
+$('apodoSave').onclick = () => saveNickname($('apodoInput').value);
+$('apodoInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveNickname($('apodoInput').value); } });
+$('apodoReset').onclick = () => saveNickname('');
+
+// arrastrar la barra con el ratón, rueda del ratón en horizontal y flechas
+let dockDragged = false;
+{
+  const t = $('dockTrack'); let down = null;
+  t.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = { x: e.clientX, left: t.scrollLeft }; dockDragged = false; });
+  window.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x;
+    if (Math.abs(dx) > 5) { dockDragged = true; t.classList.add('dragging'); }
+    if (dockDragged) t.scrollLeft = down.left - dx;
+  });
+  window.addEventListener('pointerup', () => { if (!down) return; down = null; t.classList.remove('dragging'); setTimeout(() => { dockDragged = false; }, 0); });
+  t.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+}
+function stepPet(dir) {
+  const list = idsIn(collCat), i = list.indexOf(collSel);
+  if (i >= 0 && list[i + dir]) selectInCollection(list[i + dir]);
+}
+$('dockPrev').onclick = () => stepPet(-1); $('dockNext').onclick = () => stepPet(1);
+document.addEventListener('keydown', e => {
+  if (!collOpen || e.target.closest('input, textarea')) return;
+  if (e.key === 'ArrowLeft') stepPet(-1); else if (e.key === 'ArrowRight') stepPet(1);
 });
+
+/* ---------- vista grande de la colección: su propio 3D, solo mientras está abierta ---------- */
+const pv = { renderer: null, scene: null, camera: null, group: null, cache: {}, id: null, mixer: null, idle: null, run: false, last: 0, seq: 0,
+             enter: 1, rot: -0.35, rotTarget: -0.35, drag: null, t: 0 };
+function initPreview() {
+  if (pv.renderer) return;
+  const canvas = $('collCanvas');
+  pv.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  pv.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  pv.scene = new THREE.Scene();
+  pv.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+  pv.scene.add(new THREE.HemisphereLight(0xffffff, 0xe8e2da, 1.35));
+  const s = new THREE.DirectionalLight(0xffffff, 1.5); s.position.set(2.5, 5, 4); pv.scene.add(s);
+  pv.group = new THREE.Group(); pv.group.scale.setScalar(K); pv.scene.add(pv.group);
+  // girar la mascota arrastrando (en horizontal); en el móvil el desplazamiento vertical sigue funcionando
+  canvas.addEventListener('pointerdown', e => { pv.drag = { x: e.clientX, rot: pv.rotTarget }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (pv.drag) pv.rotTarget = pv.drag.rot + (e.clientX - pv.drag.x) * 0.012; });
+  const up = () => { pv.drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+}
+function pvResize() {
+  const c = $('collCanvas'), w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return;
+  const size = pv.renderer.getSize(new THREE.Vector2());
+  if (size.x === w && size.y === h) return;
+  pv.renderer.setSize(w, h, false);
+  pv.camera.aspect = w / h;
+  const half = Math.tan(THREE.MathUtils.degToRad(pv.camera.fov / 2));
+  const d = Math.max(PET_H * 1.3 / (2 * half), PET_H * 1.5 / (2 * half * pv.camera.aspect));   // aire para colas y orejas al girar
+  pv.camera.position.set(0, PET_H * 0.62, d); pv.camera.lookAt(0, PET_H * 0.47, 0); pv.camera.updateProjectionMatrix();
+}
+function loadPreview(id, greet) {
+  const seq = ++pv.seq;
+  const show = gltf => {
+    if (seq !== pv.seq) return;
+    $('collLoading').hidden = true;
+    if (pv.id) pv.group.remove(pv.cache[pv.id].gltf.scene);
+    const entry = pv.cache[id];
+    pv.id = id; pv.group.add(entry.gltf.scene);
+    pv.mixer = entry.mixer; pv.mixer.stopAllAction();
+    pv.idle = pv.mixer.clipAction(entry.clips.canelita_sentado || entry.gltf.animations[0]);
+    pv.idle.reset().setLoop(THREE.LoopRepeat).play();
+    if (greet && entry.clips[greet]) playOnce(greet);
+    pv.enter = 0; pv.rotTarget = -0.35; pv.rot = -0.9;          // entra girando y creciendo un poco
+  };
+  if (pv.cache[id]) return show();
+  $('collLoading').hidden = false;
+  new GLTFLoader().load(MASCOTS[id].file, gltf => {
+    const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
+    gltf.scene.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+    pv.cache[id] = { gltf, clips, mixer: new THREE.AnimationMixer(gltf.scene) };
+    show();
+  }, undefined, () => { if (seq === pv.seq) { $('collLoading').hidden = true; collMsg('No se ha podido cargar esta mascota. Revisa la conexión.', true); } });
+}
+function playOnce(name) {
+  const entry = pv.cache[pv.id]; if (!entry || !entry.clips[name]) return;
+  const a = pv.mixer.clipAction(entry.clips[name]);
+  a.reset().setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true;
+  pv.idle.crossFadeTo(a, 0.25, false); a.play();
+  const done = e => { if (e.action !== a) return; pv.mixer.removeEventListener('finished', done); pv.idle.reset().play(); a.crossFadeTo(pv.idle, 0.35, false); };
+  pv.mixer.addEventListener('finished', done);
+}
+function celebrate() {
+  playOnce('canelita_festejo');
+  const st = $('collStage'); st.classList.remove('party'); void st.offsetWidth; st.classList.add('party');
+}
+function pvFrame(ms) {
+  if (!pv.run) return;
+  requestAnimationFrame(pvFrame);
+  const dt = Math.min(0.05, (ms - pv.last) / 1000); pv.last = ms; pv.t += dt;
+  pvResize();
+  if (pv.mixer) pv.mixer.update(dt);
+  pv.enter = Math.min(1, pv.enter + dt / 0.45);
+  const e = 1 - Math.pow(1 - pv.enter, 3), back = 1 + 0.06 * Math.sin(Math.PI * pv.enter);   // entra con un pequeño rebote
+  pv.group.scale.setScalar(K * (0.86 + 0.14 * e) * back);
+  const sway = pv.drag ? 0 : Math.sin(pv.t * 0.6) * 0.12;
+  pv.rot += (pv.rotTarget + sway - pv.rot) * Math.min(1, dt * 6);
+  pv.group.rotation.y = pv.rot;
+  pv.renderer.render(pv.scene, pv.camera);
+}
+
+// Activa una mascota desbloqueada: la pone en la pantalla principal y la guarda en la cuenta.
+let petSaving = 0;
+async function activatePet(id) {
+  if (!petUnlocked(id)) return { ok: false, mensaje: `«${petData(id).apodo}» todavía no está desbloqueada en tu cuenta.` };
+  const prev = mascotId;
+  store.set('canelitaMascota', id);
+  if (id === mascotId && loaded) { loadSeq++; petButtons(id, false); } else loadMascot(id);
+  if (!(authOn && auth)) return { ok: true };
+  const seq = ++petSaving;
+  const r = await savePet(id);
+  if (seq !== petSaving) return { ok: true };
+  if (r && r.ok) return { ok: true };
+  store.set('canelitaMascota', prev); loadMascot(prev);                       // no se ha guardado: se deja la de antes
+  return { ok: false, mensaje: (r && r.mensaje) || 'No se ha podido guardar en tu cuenta. Revisa la conexión y vuelve a intentarlo.' };
+}
+function savePet(id) {
+  return authed('api/perfil', { method: 'PUT', body: JSON.stringify({ mascota: id }) }).catch(() => null);
+}
+function applyLocalPet(id) { store.set('canelitaMascota', id); if (id !== mascotId) loadMascot(id); }
+// la mascota de la cuenta manda sobre la copia del dispositivo
+function applyAccountPet(id) {
+  if (!MASCOTS[id] || !petUnlocked(id)) return;
+  store.set('canelitaMascota', id);
+  if (id !== mascotId) loadMascot(id);
+}
+loadMascot(mascotId);
 
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1060,7 +1744,7 @@ let starsK = 0, lastFrame = 0, lastT = 0;
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // Sombra: se mira dónde están de verdad unos 300 puntos del cuerpo ya animado y se pone debajo una mancha con su
-// centro y su tamaño. Así acompaña al león sentado, tumbado, dando la vuelta o en el aire (se encoge y se aclara).
+// centro y su tamaño. Así acompaña a la mascota sentada, tumbada, dando la vuelta o en el aire (se encoge y se aclara).
 const sh = { x: 0, z: 0, rx: 0.8, rz: 0.6, k: 1, ok: false, midX: 0, midZ: 0 };
 let centred = false;
 function updateShadow(dt) {
@@ -1083,7 +1767,7 @@ function updateShadow(dt) {
 
 function frame(ms) {
   requestAnimationFrame(frame);
-  if (DEBUG || ms - lastFrame < 15) return;
+  if (DEBUG || collOpen || ms - lastFrame < 15) return;
   lastFrame = ms;
   tick(ms);
 }
@@ -1123,7 +1807,7 @@ function tick(ms) {
   }
   pet.updateWorldMatrix(true, true);
   updateShadow(dt);
-  const headTop = bone.head_02.getWorldPosition(_a).clone(); headTop.y += 0.95;
+  const headTop = bone[MASCOTS[mascotId].head].getWorldPosition(_a).clone(); headTop.y += 0.95;
   stars.visible = starsK > 0.02;
   if (stars.visible) {
     stars.scale.setScalar(starsK); stars.position.set(headTop.x, headTop.y + 0.25, headTop.z);
@@ -1138,7 +1822,7 @@ function tick(ms) {
 requestAnimationFrame(frame);
 // depuración: abre la página con ?debug y llama a __canelita.sim('vuelta', 2.2) para ver un instante concreto
 let simT = 0;
-window.__canelita = { THREE, scene, camera, pet, bone, sh, loaded: () => loaded, get lid() { return lid; }, get step() { return action && action.getClip().name; },
+window.__canelita = { THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get step() { return action && action.getClip().name; },
   sim(name, secs) { if (preview !== name) { preview = name; curName = null; } previewHold = true; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return name + ' · ' + (action ? action.getClip().name : '') + (queue.length ? ' (transición)' : ''); },
   run(secs) { const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return (preview ? 'a mano: ' : 'auto: ') + curName + ' · ' + (action ? action.getClip().name : ''); },
   auto(secs) { preview = null; previewHold = false; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return curName + ' · ' + (action ? action.getClip().name : ''); } };

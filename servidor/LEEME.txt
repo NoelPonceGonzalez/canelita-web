@@ -50,3 +50,49 @@ Correos y enlaces de la cuenta (configurar una vez en Supabase)
   y Gmail, que abren los enlaces solos para revisarlos, no los gastan antes de tiempo.
 - En el iPhone con la app instalada en la pantalla de inicio, el botón del correo se abre en Safari, no en la app:
   ahí es mejor escribir el código de 6 cifras.
+
+Mascota y sensor vinculados a la cuenta
+- La mascota elegida se guarda en perfiles.mascota. El móvil guarda solo una copia para enseñarla al abrir.
+- El sensor (LibreLinkUp o Dexcom Share) se vincula una vez desde la fuente. La contraseña de seguidor solo se usa
+  en ese momento para pedir un permiso de lectura; se guarda ese permiso, cifrado con SENSOR_KEY, en la tabla
+  «sensores». Si Abbott o Dexcom lo cierran, la app avisa de que la vinculación ha caducado y pide vincular de nuevo.
+- SENSOR_KEY tiene que estar en .env (en local) y en Render → Environment, con el mismo valor.
+- Aviso: LibreLinkUp y Dexcom Share son accesos de seguidor no oficiales. Abbott no ofrece un sistema oficial de
+  inicio de sesión para apps; el de Dexcom (OAuth) exige registrar la app y da los datos con 3 h de retraso en Europa.
+- FreeStyle Libre se puede vincular de dos formas: con una cuenta de seguidor de LibreLinkUp (la que funciona
+  siempre) o con la cuenta de la app FreeStyle Libre/LibreLink de quien lleva el sensor. Con esta segunda, Abbott
+  puede no entregar la glucosa (solo la da a seguidores); si pasa, la app explica cómo crear el seguidor.
+
+Roles y permisos
+- Cada cuenta tiene un rol en la tabla «cuentas»: user (por defecto al crear la cuenta) o admin. El usuario lo puede
+  leer, pero no cambiar: ni desde la app ni llamando a Supabase directamente.
+- Dar o quitar admin: en Supabase → SQL Editor:  select public.asignar_rol('correo@ejemplo.com', 'admin');
+- Mascotas: tabla «mascotas» (catálogo; gratis sí/no; ahora solo el león es gratis) y «mascotas_usuario» (las compradas o regaladas). Un user
+  puede usar las gratis y las suyas; un admin, todas (también las que se añadan). Lo comprueban el servidor
+  (/api/cuenta y al guardar el perfil) y la propia base de datos.
+- Suscripciones futuras: añadir el plan en «cuentas.plan» y sus permisos en PERMISOS_PLAN (server.mjs).
+- Nueva mascota: su .glb y su carita en cliente/assets, una línea en MASCOTS (index.html) y una fila en «mascotas».
+
+Desarrollo (reinicio automático)
+- Una sola vez, dentro de la carpeta servidor:  npm install
+- Para trabajar:  npm run dev   (nodemon: reinicia el servidor al cambiar server.mjs, _worker.js,
+  servidor-local.mjs o .env; los cambios de la web en ../cliente no lo reinician porque se leen del disco en cada
+  petición: basta con recargar el navegador). La configuración está en nodemon.json.
+- Producción (Render) no usa nodemon: arranca con  node servidor/server.mjs  (render.yaml) y no instala nada.
+
+Tienda de mascotas (pagos con Stripe)
+- Precio: el de la tabla «mascotas» (precio_centimos; 299 = 2,99 €). El navegador nunca decide el precio.
+- Flujo: «Desbloquear» → el servidor crea la compra (pendiente) y la página de pago de Stripe → al pagar, Stripe
+  avisa al servidor (webhook firmado) y además la app lo confirma al volver → la base de datos la marca pagada y
+  desbloquea la mascota (función conceder_compra). Sin confirmación de Stripe no se desbloquea nada.
+- Compra permanente y única: no se puede comprar dos veces la misma mascota; si llegara a pasar, se devuelve el
+  dinero automáticamente. Las devoluciones/contracargos quitan el desbloqueo.
+- Restaurar compras: botón en la colección; vuelve a preguntar a Stripe por las compras que quedaron sin confirmar.
+  Al estar ligadas a la cuenta, las compras aparecen solas en cualquier dispositivo al entrar.
+- Apodos: tabla «apodos», uno por usuario y mascota; no cambia el nombre original para los demás.
+- Admin: todas desbloqueadas, no paga (el servidor no deja comprar lo que ya se tiene).
+- Configuración: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET y SUPABASE_SERVICE_KEY (mira .env.example).
+- Pruebas en local: instala Stripe CLI y ejecuta  stripe listen --forward-to localhost:8788/api/tienda/webhook
+  (te da el whsec_ para el .env). Tarjeta de prueba: 4242 4242 4242 4242, cualquier fecha futura y CVC.
+- Si algún día se publica como app nativa en App Store / Google Play, allí las compras deben ir por Apple / Google
+  (la tabla «compras» ya admite proveedor apple y google).

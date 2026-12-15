@@ -4,7 +4,10 @@ Que es: una web instalable (PWA) de un solo archivo, sin compilacion, y su servi
 
 cliente/   lo que ve el usuario (lo unico que se publica como web)
   - index.html: toda la app.
-  - assets/leon_canelita.glb: el leon con sus 19 animaciones (canelita_*). Es el unico modelo que usa la web.
+  - assets/*_canelita.glb: las mascotas (leon, chihuahua, perro negro y pinguino), cada una con las mismas 19
+    animaciones (canelita_*). El leon es la de por defecto. Se elige en la barra de caritas de arriba y se recuerda
+    en cada dispositivo. Para anadir otra: su .glb, su carita en assets/avatares y una linea en MASCOTS (index.html).
+  - assets/avatares/*.webp: las caritas del selector (96 px, sin perdida de calidad).
   - sw.js, manifest.webmanifest, icon-*.png: lo que hace falta para instalarla en el movil.
 servidor/  lo que corre en el servidor (nunca se sirve a la web)
   - server.mjs: sirve la carpeta cliente, el puente de glucosa, el login y los perfiles (mira servidor/LEEME.txt).
@@ -33,4 +36,4 @@ En iPhone: Safari > Compartir > Anadir a pantalla de inicio.
 Animaciones: se hacen en ../blender (leon.blend + animaciones.py) y se exportan a assets/leon_canelita.glb.
 Los modelos originales descargados de Meshy estan en ../CanelitaTP1-Client-master/public.
 
-El leon de Meshy (plan gratuito) es CC BY 4.0: hay que citar a Meshy en la app.
+Las mascotas de Meshy (plan gratuito) son CC BY 4.0: hay que citar a Meshy en la app (esta en el pie).

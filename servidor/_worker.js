@@ -39,7 +39,9 @@ async function lluGet(s, path) {
   if (!j || j.status !== 0) throw { relogin: true };
   return j.data;
 }
+// Sin contraseña (sensor vinculado a la cuenta): solo se usa la sesión guardada; si Abbott la rechaza, hay que volver a vincular.
 async function libre(usuario, clave, sesion) {
+  if (!(sesion && sesion.host && sesion.token) && !clave) throw { error: 'caducada', mensaje: 'LibreLinkUp ha cerrado el permiso de Canelita. Vuelve a vincular el sensor.' };
   let s = sesion && sesion.host && sesion.token ? sesion : await lluLogin(usuario, clave);
   for (let i = 0; i < 2; i++) {
     try {
@@ -55,6 +57,7 @@ async function libre(usuario, clave, sesion) {
       for (const g of (data.graphData || []).slice(-4).reverse()) lecturas.push({ mgdl: Math.round(g.ValueInMgPerDl), time: lluTime(g.FactoryTimestamp) });
       return { ok: true, sensor: 'libre', lecturas: lecturas.filter(l => l.mgdl > 0 && l.time), ritmo: LLU_TREND[m.TrendArrow] ?? null, sesion: s };
     } catch (e) {
+      if (e.relogin && !clave) throw { error: 'caducada', mensaje: 'LibreLinkUp ha cerrado el permiso de Canelita. Vuelve a vincular el sensor.' };
       if (e.relogin && i === 0) { s = await lluLogin(usuario, clave); continue; }
       if (e.relogin) throw { error: 'proveedor', mensaje: 'LibreLinkUp ha rechazado la sesión.' };
       throw e;
@@ -86,6 +89,7 @@ async function dexLogin(usuario, clave, region) {
   return { region, id: sessionId };
 }
 async function dexcom(usuario, clave, region, sesion) {
+  if (!(sesion && sesion.id) && !clave) throw { error: 'caducada', mensaje: 'Dexcom ha cerrado el permiso de Canelita. Vuelve a vincular el sensor.' };
   let s = sesion && sesion.id ? sesion : await dexLogin(usuario, clave, region);
   for (let i = 0; i < 2; i++) {
     try {
@@ -95,6 +99,7 @@ async function dexcom(usuario, clave, region, sesion) {
       const t = rows[0].Trend, paso = typeof t === 'string' ? DEX_TREND[t] : null;
       return { ok: true, sensor: 'dexcom', lecturas, ritmo: paso == null ? null : paso * 1.0, sesion: s };
     } catch (e) {
+      if (e.relogin && !clave) throw { error: 'caducada', mensaje: 'Dexcom ha cerrado el permiso de Canelita. Vuelve a vincular el sensor.' };
       if (e.relogin && i === 0) { s = await dexLogin(usuario, clave, region); continue; }
       if (e.relogin) throw { error: 'proveedor', mensaje: 'Dexcom ha rechazado la sesión.' };
       throw e;
@@ -137,6 +142,7 @@ async function glucosa(request) {
 // servidor-local.mjs usa la función a través de este mismo objeto.
 export default {
   glucosa,
+  libre, dexcom,                       // los usa server.mjs para el sensor vinculado a la cuenta
   async fetch(request, env) {
     if (new URL(request.url).pathname === '/api/glucosa') return glucosa(request);
     return env.ASSETS.fetch(request);

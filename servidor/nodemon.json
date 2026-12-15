@@ -1,0 +1,23 @@
+{
+  "$comment": "Solo para desarrollo (npm run dev). Reinicia el servidor al cambiar su código o el .env. La web (../cliente) no hace falta: el servidor la lee del disco en cada petición, basta con recargar el navegador.",
+  "watch": [
+    "*.mjs",
+    "_worker.js",
+    ".env"
+  ],
+  "ext": "mjs,js,json",
+  "ignore": [
+    "node_modules/",
+    "correos/",
+    "../cliente/",
+    "*.sql",
+    "*.txt",
+    "*.md",
+    "package-lock.json"
+  ],
+  "delay": 500,
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "signal": "SIGTERM"
+}

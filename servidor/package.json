@@ -4,8 +4,14 @@
   "private": true,
   "description": "Canelita: glucosa con mascota 3D, servidor Node con login de Supabase",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "dev": "nodemon server.mjs"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

@@ -1,6 +1,7 @@
-// Servidor de Canelita (Node 18 o posterior, sin dependencias: no hace falta npm install).
+// Servidor de Canelita (Node 18 o posterior, sin dependencias en producción).
 //
-//   node server.mjs            y abrir http://localhost:8788
+//   npm run dev                desarrollo: se reinicia solo al cambiar el código (nodemon, ver nodemon.json)
+//   node server.mjs            producción (Render), y abrir http://localhost:8788
 //
 // Hace cuatro cosas:
 //   1. Sirve la web (index.html, iconos, el león…).
@@ -20,11 +21,14 @@
 // Tampoco guarda en la base de datos las contraseñas del sensor: esas se quedan solo en el móvil de cada uno.
 
 import http from 'node:http';
+import { gzipSync } from 'node:zlib';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from './_worker.js';
+import * as stripe from './stripe.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));        // carpeta servidor
 const root = fileURLToPath(new URL('../cliente/', import.meta.url)); // carpeta cliente: lo único que se sirve
@@ -43,7 +47,25 @@ const PORT = Number(process.env.PORT) || 8788;
 // Dirección pública de la app (opcional). Es adonde llevan los botones de los correos. Si no se pone, se usa la
 // dirección desde la que se ha abierto la app. Supabase solo la acepta si está en su lista de «Redirect URLs».
 const APP_URL = (process.env.APP_URL || '').replace(/\/+$/, '');
+// Clave para cifrar el permiso de sesión del sensor que se guarda en Supabase (32 bytes en base64). Sin ella no se
+// puede vincular el sensor a la cuenta. Si cambia, los sensores vinculados dejan de valer y hay que volver a vincularlos.
+const SENSOR_KEY = (() => {
+  const v = (process.env.SENSOR_KEY || '').trim();
+  const k = /^[0-9a-f]{64}$/i.test(v) ? Buffer.from(v, 'hex') : Buffer.from(v, 'base64');
+  return k.length === 32 ? k : null;
+})();
 const AUTH = !!(SB_URL && SB_KEY);
+// Tienda de mascotas (Stripe). Hacen falta las tres; si falta alguna, la tienda dice que los pagos no están activos
+// y no se desbloquea nada. Nunca se simula un pago.
+//   STRIPE_SECRET_KEY       clave secreta de Stripe (sk_test_… para pruebas, sk_live_… para cobrar de verdad)
+//   STRIPE_WEBHOOK_SECRET   secreto de firma del webhook (whsec_…)
+//   SUPABASE_SERVICE_KEY    clave de servicio de Supabase («service_role» o «secret»): solo para registrar compras
+const STRIPE_KEY = (process.env.STRIPE_SECRET_KEY || '').trim();
+const STRIPE_WHSEC = (process.env.STRIPE_WEBHOOK_SECRET || '').trim();
+const SB_SERVICE = (process.env.SUPABASE_SERVICE_KEY || '').trim();
+const PAGOS_OK = /^(sk|rk)_(test|live)_/.test(STRIPE_KEY) && /^whsec_/.test(STRIPE_WHSEC)
+  && (/^sb_secret_/.test(SB_SERVICE) || decodeJwtRole(SB_SERVICE) === 'service_role');
+const PAGOS = !!(AUTH && PAGOS_OK);
 if (SB_KEY && /service_role|^sb_secret_/.test(SB_KEY + (decodeJwtRole(SB_KEY) || ''))) {
   console.error('SUPABASE_ANON_KEY tiene una clave secreta (service_role). Pon la clave pública («anon» o «publishable»).');
   process.exit(1);
@@ -98,12 +120,12 @@ function limited(req, key, max = 10, windowMs = 60_000) {
 }
 
 /* ---------- Supabase ---------- */
-async function sb(path, { method = 'GET', token, body, headers = {} } = {}) {
+async function sb(path, { method = 'GET', token, body, headers = {}, apikey = SB_KEY } = {}) {
   let r;
   try {
     r = await fetch(SB_URL + path, {
       method,
-      headers: { apikey: SB_KEY, authorization: `Bearer ${token || SB_KEY}`, 'content-type': 'application/json', accept: 'application/json', ...headers },
+      headers: { apikey, authorization: `Bearer ${token || apikey}`, 'content-type': 'application/json', accept: 'application/json', ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -113,6 +135,8 @@ async function sb(path, { method = 'GET', token, body, headers = {} } = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   return { status: r.status, ok: r.ok, data };
 }
+// Con la clave de servicio: solo para lo que el usuario no puede hacer por sí mismo (registrar y confirmar compras).
+const sbAdmin = (path, opts = {}) => sb(path, { ...opts, token: SB_SERVICE, apikey: SB_SERVICE });
 // Traduce los errores de Supabase Auth a mensajes para el usuario.
 function authError(data) {
   const code = data?.error_code || data?.code || data?.error || '';
@@ -152,6 +176,83 @@ async function userFromToken(req) {
 
 /* ---------- perfil: lo que se guarda de cada usuario ---------- */
 const MODES = ['none', 'demo', 'libre', 'dexcom', 'nightscout'];
+// La lista de mascotas está en la tabla «mascotas» (catálogo); aquí solo se mira que el nombre tenga buena forma.
+const MASCOTA_POR_DEFECTO = 'leon';                              // la de las cuentas nuevas (gratis)
+const cleanMascota = m => (typeof m === 'string' && /^[a-z0-9_]{2,30}$/.test(m) ? m : null);
+
+/* ---------- roles y permisos ----------
+   El rol (user/admin) y el plan están en la tabla «cuentas», que el usuario puede leer pero no cambiar. Los permisos
+   se deciden aquí, en el servidor, a partir del rol y del plan; la app solo los enseña. Para añadir suscripciones:
+   nuevos planes en «cuentas.plan» y sus permisos en PERMISOS_PLAN. */
+const PERMISOS_ROL = {
+  user:  ['app', 'mascotas.gratis', 'mascotas.propias'],
+  admin: ['*'],                                                     // todo, también lo que se añada en el futuro
+};
+const PERMISOS_PLAN = { gratis: [] };                                 // p. ej. premium: ['mascotas.premium', …]
+function permisos(rol, plan) {
+  return [...new Set([...(PERMISOS_ROL[rol] || PERMISOS_ROL.user), ...(PERMISOS_PLAN[plan] || [])])];
+}
+const tiene = (lista, permiso) => lista.includes('*') || lista.includes(permiso);
+// Rol, plan, permisos y mascotas de un usuario, leídos con su propia sesión (cada uno solo ve lo suyo).
+async function cuentaDe(user) {
+  const [c, cat, propias, apodos] = await Promise.all([
+    sb(`/rest/v1/cuentas?id=eq.${encodeURIComponent(user.id)}&select=rol,plan`, { token: user.token }),
+    sb('/rest/v1/mascotas?select=id,nombre,apodo,personalidad,gratis,precio_centimos,moneda,orden&order=orden', { token: user.token }),
+    sb(`/rest/v1/mascotas_usuario?usuario=eq.${encodeURIComponent(user.id)}&select=mascota`, { token: user.token }),
+    sb(`/rest/v1/apodos?usuario=eq.${encodeURIComponent(user.id)}&select=mascota,apodo`, { token: user.token }),
+  ]);
+  const mios = new Map(((apodos.ok && apodos.data) || []).map(x => [x.mascota, x.apodo]));
+  if (!c.ok || !cat.ok || !propias.ok) throw { status: 502, error: 'supabase', mensaje: 'No se ha podido leer tu cuenta. Inténtalo en un momento.' };
+  const fila = Array.isArray(c.data) && c.data[0] ? c.data[0] : { rol: 'user', plan: 'gratis' };
+  const lista = permisos(fila.rol, fila.plan);
+  const mias = new Set((propias.data || []).map(x => x.mascota));
+  const mascotas = (cat.data || []).map(m => ({
+    id: m.id, nombre: m.nombre, apodo: m.apodo || m.nombre, miApodo: mios.get(m.id) || '', personalidad: m.personalidad || '', gratis: !!m.gratis,
+    precio: m.gratis ? null : (m.precio_centimos ? { centimos: m.precio_centimos, moneda: m.moneda || 'EUR' } : null),
+    desbloqueada: tiene(lista, 'mascotas.todas') || (m.gratis && tiene(lista, 'mascotas.gratis')) || (mias.has(m.id) && tiene(lista, 'mascotas.propias')),
+  }));
+  return { rol: fila.rol, plan: fila.plan, permisos: lista, mascotas };
+}
+// Concede una compra que Stripe da por pagada. Si el usuario ya tenía esa mascota, se le devuelve el dinero.
+async function concederPago(ses) {
+  const compra = ses.metadata?.compra;
+  if (!compra) throw { mensaje: 'Pago sin compra asociada' };
+  const r = await sbAdmin('/rest/v1/rpc/conceder_compra', { method: 'POST', body: { p_compra: compra, p_referencia: ses.id, p_importe: ses.amount_total, p_moneda: ses.currency } });
+  if (!r.ok) throw { mensaje: 'No se ha podido registrar la compra en la base de datos' };
+  if (r.data === 'duplicada' && ses.payment_intent) {
+    await stripe.devolver(STRIPE_KEY, ses.payment_intent, 'mascota ya desbloqueada').catch(e => console.error('Devolución:', e?.detalle || e));
+    await marcarCompra(compra, 'reembolsada', 'duplicada');
+  }
+  return r.data;
+}
+async function marcarCompra(id, estado, soloSi = 'pendiente') {
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) return;
+  await sbAdmin(`/rest/v1/compras?id=eq.${id}&estado=eq.${soloSi}`, { method: 'PATCH', body: { estado }, headers: { prefer: 'return=minimal' } });
+}
+
+/* ---------- cifrado del permiso del sensor ----------
+   AES-256-GCM con SENSOR_KEY. El id del usuario va como dato asociado: el permiso de una cuenta no se puede
+   descifrar como si fuera de otra, aunque alguien copiara la fila. */
+function seal(obj, userId) {
+  const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', SENSOR_KEY, iv);
+  c.setAAD(Buffer.from(userId));
+  const enc = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return 'v1.' + Buffer.concat([iv, c.getAuthTag(), enc]).toString('base64');
+}
+function unseal(text, userId) {
+  try {
+    if (!String(text).startsWith('v1.')) return null;
+    const buf = Buffer.from(text.slice(3), 'base64'), d = createDecipheriv('aes-256-gcm', SENSOR_KEY, buf.subarray(0, 12));
+    d.setAAD(Buffer.from(userId)); d.setAuthTag(buf.subarray(12, 28));
+    return JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'));
+  } catch { return null; }                                    // otra clave, otro usuario o datos tocados
+}
+// Para enseñar qué cuenta está vinculada sin guardarla entera: «pa•••@gmail.com», «ma•••o».
+function maskAccount(u) {
+  const [name, dom] = String(u).split('@');
+  const vis = name.slice(0, Math.min(2, Math.max(1, name.length - 1)));
+  return vis + '•••' + (dom ? '@' + dom : name.length > 3 ? name.slice(-1) : '');
+}
 function cleanRanges(r) {
   if (!r || typeof r !== 'object') return null;
   const out = {};
@@ -164,7 +265,7 @@ function cleanSource(s) {
   if (!s || typeof s !== 'object' || !MODES.includes(s.mode)) return null;
   return {
     mode: s.mode,
-    user: typeof s.user === 'string' ? s.user.trim().slice(0, 200) : '',
+    user: '',                                     // la cuenta del sensor vive en la tabla «sensores» (enmascarada), no aquí
     url: typeof s.url === 'string' && /^https:\/\//i.test(s.url) ? s.url.trim().slice(0, 300) : '',
   };
 }
@@ -179,7 +280,7 @@ async function api(req, res, url) {
     return send(res, r.status, await r.text(), Object.fromEntries(r.headers));
   }
 
-  if (p === '/api/config' && req.method === 'GET') return json(res, 200, { ok: true, auth: AUTH });
+  if (p === '/api/config' && req.method === 'GET') return json(res, 200, { ok: true, auth: AUTH, pagos: PAGOS });
 
   if (!AUTH) return fail(res, 'sin-auth', 'Este servidor no tiene el login configurado.', 404);
   if (req.method !== 'GET' && !sameOrigin(req)) return fail(res, 'origen', 'Petición no permitida.', 403);
@@ -327,24 +428,231 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  /* ----- sensor vinculado a la cuenta ----- */
+  if (p.startsWith('/api/sensor')) {
+    const user = await userFromToken(req);
+    if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
+    if (!SENSOR_KEY) return fail(res, 'sin-clave', 'Este servidor todavía no puede vincular sensores (falta SENSOR_KEY en su configuración).', 503);
+    const where = `/rest/v1/sensores?id=eq.${encodeURIComponent(user.id)}`;
+    const readRow = async () => {
+      const r = await sb(where + '&select=proveedor,metodo,cuenta,sesion,estado,vinculado', { token: user.token });
+      if (!r.ok) throw { status: 502, error: 'supabase', mensaje: r.status === 404 ? 'Falta crear la tabla «sensores» en Supabase (supabase.sql).' : 'No se ha podido leer el sensor de tu cuenta.' };
+      return Array.isArray(r.data) ? r.data[0] || null : null;
+    };
+    const status = row => row ? { vinculado: true, proveedor: row.proveedor, metodo: row.metodo || (row.proveedor === 'dexcom' ? 'share' : 'librelinkup'), cuenta: row.cuenta, estado: row.estado, desde: row.vinculado } : { vinculado: false };
+
+    if (p === '/api/sensor' && req.method === 'GET') return json(res, 200, { ok: true, ...status(await readRow()) });
+
+    if (p === '/api/sensor' && req.method === 'DELETE') {
+      if (!sameOrigin(req)) return fail(res, 'origen', 'Petición no permitida.', 403);
+      const r = await sb(where, { method: 'DELETE', token: user.token, headers: { prefer: 'return=minimal' } });
+      if (!r.ok) return fail(res, 'supabase', 'No se ha podido desvincular. Inténtalo otra vez.', 502);
+      return json(res, 200, { ok: true, vinculado: false });
+    }
+
+    // Vincular: la contraseña de seguidor se usa aquí una sola vez para pedir el permiso de lectura y se descarta.
+    if (p === '/api/sensor/vincular' && req.method === 'POST') {
+      if (limited(req, 'vincular', 5)) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un minuto.', 429);
+      const b = await readJson(req);
+      const sensor = b?.sensor === 'dexcom' ? 'dexcom' : b?.sensor === 'libre' ? 'libre' : null;
+      const usuario = String(b?.usuario || '').trim(), clave = String(b?.clave || '');
+      if (!sensor) return fail(res, 'sensor', 'Elige FreeStyle Libre o Dexcom.');
+      // FreeStyle Libre se puede vincular con la cuenta de la app Libre/LibreLink (quien lleva el sensor) o con una de seguidor
+      const metodo = sensor === 'dexcom' ? 'share' : b?.via === 'librelink' ? 'librelink' : 'librelinkup';
+      if (!usuario || !clave || usuario.length > 200 || clave.length > 200) return fail(res, 'credenciales', 'Escribe el usuario y la contraseña de la cuenta del sensor.');
+      let out;
+      try {
+        out = sensor === 'libre' ? await worker.libre(usuario, clave, null) : await worker.dexcom(usuario, clave, b?.region === 'us' ? 'us' : 'ous', null);
+      } catch (e) {
+        // Con la cuenta de la app Libre, Abbott puede no dar la glucosa por esta vía: se explica qué hacer en lugar de un error genérico.
+        if (metodo === 'librelink' && (e?.error === 'credenciales' || e?.error === 'sin-conexion'))
+          return fail(res, 'librelink-' + e.error, e.error === 'credenciales'
+            ? 'Abbott no ha aceptado esa cuenta para compartir la glucosa. Revisa el correo y la contraseña de la app FreeStyle Libre, o vincula con «LibreLinkUp».'
+            : 'Has entrado con tu cuenta de FreeStyle Libre, pero Abbott solo entrega la glucosa a cuentas de seguidor. En la app Libre ve a Conexiones → LibreLinkUp, invita a un correo tuyo, acéptalo en LibreLinkUp y vincula con «LibreLinkUp».');
+        if (metodo === 'librelink' && e?.error === 'terminos') return fail(res, 'terminos', 'Abre la app FreeStyle Libre, acepta las condiciones pendientes y vuelve a intentarlo.');
+        return fail(res, e?.error || 'proveedor', e?.mensaje || 'No se ha podido contactar con el servicio del sensor.');
+      }
+      const row = { id: user.id, proveedor: sensor, metodo, cuenta: maskAccount(usuario), sesion: seal(out.sesion, user.id), estado: 'ok', vinculado: new Date().toISOString(), actualizado: new Date().toISOString() };
+      const w = await sb('/rest/v1/sensores?on_conflict=id', { method: 'POST', token: user.token, body: row, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } });
+      if (!w.ok) return fail(res, 'supabase', w.status === 404 ? 'Falta crear la tabla «sensores» en Supabase (supabase.sql).' : 'No se ha podido guardar la vinculación. Inténtalo otra vez.', 502);
+      return json(res, 200, { ok: true, ...status(row), lecturas: out.lecturas, ritmo: out.ritmo });
+    }
+
+    // Leer la glucosa con el permiso guardado (sin contraseña). Si el proveedor lo ha cerrado, queda «caducada».
+    if (p === '/api/sensor/lecturas' && req.method === 'POST') {
+      if (limited(req, 'lecturas:' + user.id, 12)) return fail(res, 'limite', 'Demasiadas consultas seguidas. Espera un minuto.', 429);
+      const row = await readRow();
+      if (!row) return fail(res, 'sin-vincular', 'Todavía no has vinculado el sensor. Toca arriba, en la fuente.');
+      if (row.estado === 'caducada') return fail(res, 'caducada', 'La vinculación con el sensor ha caducado. Toca arriba, en la fuente, para volver a vincularlo.');
+      const ses = unseal(row.sesion, user.id);
+      const marcar = estado => sb(where, { method: 'PATCH', token: user.token, body: { estado, actualizado: new Date().toISOString() }, headers: { prefer: 'return=minimal' } });
+      if (!ses) { await marcar('caducada'); return fail(res, 'caducada', 'La vinculación con el sensor ya no es válida. Vuelve a vincularlo.'); }
+      let out;
+      try {
+        out = row.proveedor === 'libre' ? await worker.libre('', '', ses) : await worker.dexcom('', '', ses.region, ses);
+      } catch (e) {
+        if (e?.error === 'caducada') { await marcar('caducada'); return fail(res, 'caducada', e.mensaje); }
+        return fail(res, e?.error || 'proveedor', e?.mensaje || 'No se ha podido contactar con el servicio del sensor.');
+      }
+      if (JSON.stringify(out.sesion) !== JSON.stringify(ses))      // el proveedor ha cambiado algo de la sesión: se guarda
+        await sb(where, { method: 'PATCH', token: user.token, body: { sesion: seal(out.sesion, user.id), actualizado: new Date().toISOString() }, headers: { prefer: 'return=minimal' } });
+      return json(res, 200, { ok: true, sensor: row.proveedor, lecturas: out.lecturas, ritmo: out.ritmo });
+    }
+    return fail(res, 'ruta', 'No existe.', 404);
+  }
+
+  /* ----- tienda de mascotas ----- */
+  // Aviso de Stripe (webhook): es lo que confirma de verdad un pago. Se comprueba la firma antes de hacer nada.
+  if (p === '/api/tienda/webhook' && req.method === 'POST') {
+    if (!PAGOS) return fail(res, 'pagos-no-configurados', 'Pagos no configurados.', 503);
+    const raw = (await readBody(req, 512 * 1024)).toString('utf8');
+    const ev = stripe.verificarAviso(raw, req.headers['stripe-signature'], STRIPE_WHSEC);
+    if (!ev) return fail(res, 'firma', 'Firma no válida.', 400);
+    try {
+      const o = ev.data?.object || {};
+      if ((ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') && o.payment_status === 'paid')
+        await concederPago(o);
+      else if (ev.type === 'checkout.session.expired' || ev.type === 'checkout.session.async_payment_failed')
+        await marcarCompra(o.metadata?.compra, ev.type === 'checkout.session.expired' ? 'cancelada' : 'fallida');
+      else if (ev.type === 'charge.refunded' && o.refunded && o.payment_intent) {
+        const ses = await stripe.sesionDePago(STRIPE_KEY, o.payment_intent);
+        if (ses) await sbAdmin('/rest/v1/rpc/revocar_compra', { method: 'POST', body: { p_referencia: ses.id } });
+      }
+      return json(res, 200, { ok: true });
+    } catch (e) {
+      console.error('Webhook de Stripe:', e?.mensaje || e);
+      return fail(res, 'error', 'No se ha podido procesar el aviso.', 500);        // Stripe lo reintentará
+    }
+  }
+
+  if (p.startsWith('/api/tienda/') || p === '/api/mascotas/apodo') {
+    const user = await userFromToken(req);
+    if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
+    const respCuenta = async extra => json(res, 200, { ok: true, ...extra, cuenta: await cuentaDe(user) });
+
+    // Apodo propio para una mascota desbloqueada (vacío = volver al nombre original). Solo cambia para este usuario.
+    if (p === '/api/mascotas/apodo' && req.method === 'PUT') {
+      const b = await readJson(req);
+      const mascota = cleanMascota(b?.mascota), apodo = String(b?.apodo ?? '').replace(/\s+/g, ' ').trim();
+      if (!mascota) return fail(res, 'mascota', 'Esa mascota no existe.');
+      if (apodo.length > 20) return fail(res, 'apodo', 'El apodo puede tener como mucho 20 caracteres.');
+      if (/[<>{}\\]/.test(apodo)) return fail(res, 'apodo', 'El apodo no puede llevar < > { } ni \\.');
+      const where = `/rest/v1/apodos?usuario=eq.${encodeURIComponent(user.id)}&mascota=eq.${encodeURIComponent(mascota)}`;
+      const w = apodo
+        ? await sb('/rest/v1/apodos?on_conflict=usuario,mascota', { method: 'POST', token: user.token, body: { usuario: user.id, mascota, apodo, actualizado: new Date().toISOString() }, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } })
+        : await sb(where, { method: 'DELETE', token: user.token, headers: { prefer: 'return=minimal' } });
+      if (!w.ok) return fail(res, w.status === 403 || w.status === 401 ? 'mascota-bloqueada' : 'supabase', w.status === 403 || w.status === 401 ? 'Solo puedes ponerle apodo a las mascotas que tienes.' : 'No se ha podido guardar el apodo.', w.status === 403 ? 403 : 502);
+      return respCuenta({});
+    }
+
+    // Historial de compras del usuario.
+    if (p === '/api/tienda/compras' && req.method === 'GET') {
+      const r = await sb(`/rest/v1/compras?usuario=eq.${encodeURIComponent(user.id)}&select=mascota,estado,importe_centimos,moneda,creado,confirmado&order=creado.desc`, { token: user.token });
+      if (!r.ok) return fail(res, 'supabase', 'No se ha podido leer tu historial de compras.', 502);
+      return json(res, 200, { ok: true, compras: r.data || [] });
+    }
+
+    if (!PAGOS) return fail(res, 'pagos-no-configurados', 'Los pagos todavía no están activados en Canelita. No se te ha cobrado nada.', 503);
+
+    // Empezar una compra: el servidor decide el precio y comprueba que no la tenga ya.
+    if (p === '/api/tienda/comprar' && req.method === 'POST') {
+      if (limited(req, 'comprar:' + user.id, 6)) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un minuto.', 429);
+      const b = await readJson(req);
+      const id = cleanMascota(b?.mascota);
+      const cuenta = await cuentaDe(user);
+      const m = cuenta.mascotas.find(x => x.id === id);
+      if (!m) return fail(res, 'mascota', 'Esa mascota no existe.');
+      if (m.desbloqueada) return fail(res, 'ya-la-tienes', `Ya tienes a ${m.miApodo || m.apodo}. No hace falta volver a comprarla.`, 409);
+      if (!m.precio) return fail(res, 'sin-precio', 'Esta mascota no está a la venta.', 409);
+      const c = await sbAdmin('/rest/v1/compras', { method: 'POST', body: { usuario: user.id, mascota: id, proveedor: 'stripe', importe_centimos: m.precio.centimos, moneda: m.precio.moneda }, headers: { prefer: 'return=representation' } });
+      const compra = Array.isArray(c.data) ? c.data[0] : null;
+      if (!c.ok || !compra) return fail(res, 'supabase', 'No se ha podido preparar la compra. Inténtalo otra vez.', 502);
+      let ses;
+      try {
+        ses = await stripe.crearPago(STRIPE_KEY, { compraId: compra.id, usuarioId: user.id, email: user.email, mascota: id, nombre: `${m.apodo} (${m.nombre})`,
+          importe: m.precio.centimos, moneda: m.precio.moneda, volver: appUrl(req) });
+      } catch (e) {
+        await marcarCompra(compra.id, 'fallida');
+        console.error('Stripe:', e?.detalle || e?.mensaje || e);
+        return fail(res, 'pagos', e?.mensaje || 'No se ha podido abrir el pago.', 502);
+      }
+      await sbAdmin(`/rest/v1/compras?id=eq.${compra.id}`, { method: 'PATCH', body: { referencia: ses.id }, headers: { prefer: 'return=minimal' } });
+      return json(res, 200, { ok: true, url: ses.url });
+    }
+
+    // Al volver de la página de pago: se pregunta a Stripe (no se fía de la dirección) y, si está pagada, se concede.
+    if (p === '/api/tienda/confirmar' && req.method === 'POST') {
+      const b = await readJson(req);
+      const id = String(b?.sesion || '');
+      if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(id)) return fail(res, 'sesion-pago', 'Esa compra no es válida.');
+      const ses = await stripe.leerPago(STRIPE_KEY, id).catch(() => null);
+      if (!ses || ses.metadata?.usuario !== user.id) return fail(res, 'sesion-pago', 'No encontramos esa compra en tu cuenta.', 404);
+      if (ses.payment_status !== 'paid') return json(res, 200, { ok: true, estado: 'pendiente', mascota: ses.metadata?.mascota, cuenta: await cuentaDe(user) });
+      const resultado = await concederPago(ses);
+      return respCuenta({ estado: resultado, mascota: ses.metadata?.mascota });
+    }
+
+    // Restaurar compras: vuelve a mirar en Stripe las compras de esta cuenta que se quedaron sin confirmar.
+    if (p === '/api/tienda/restaurar' && req.method === 'POST') {
+      if (limited(req, 'restaurar:' + user.id, 3)) return fail(res, 'limite', 'Espera un minuto antes de volver a intentarlo.', 429);
+      const r = await sb(`/rest/v1/compras?usuario=eq.${encodeURIComponent(user.id)}&estado=eq.pendiente&referencia=not.is.null&select=referencia`, { token: user.token });
+      let restauradas = 0;
+      for (const { referencia } of (r.ok && r.data) || []) {
+        const ses = await stripe.leerPago(STRIPE_KEY, referencia).catch(() => null);
+        if (ses && ses.metadata?.usuario === user.id && ses.payment_status === 'paid' && (await concederPago(ses)) === 'concedida') restauradas++;
+      }
+      return respCuenta({ restauradas });
+    }
+    return fail(res, 'ruta', 'No existe.', 404);
+  }
+
+  // Rol, plan, permisos y mascotas desbloqueadas de quien ha entrado.
+  if (p === '/api/cuenta' && req.method === 'GET') {
+    const user = await userFromToken(req);
+    if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
+    try { return json(res, 200, { ok: true, ...(await cuentaDe(user)) }); }
+    catch (e) { return fail(res, e.error || 'supabase', e.mensaje || 'No se ha podido leer tu cuenta.', e.status || 502); }
+  }
+
   if (p === '/api/perfil' && (req.method === 'GET' || req.method === 'PUT')) {
     const user = await userFromToken(req);
     if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
     if (req.method === 'GET') {
-      const r = await sb(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}&select=rangos,fuente,actualizado`, { token: user.token });
+      const r = await sb(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}&select=rangos,fuente,mascota,actualizado`, { token: user.token });
       if (!r.ok) return fail(res, 'supabase', r.status === 404 ? 'Falta crear la tabla «perfiles» en Supabase (supabase.sql).' : 'No se ha podido leer tu perfil.', 502);
       const row = Array.isArray(r.data) ? r.data[0] : null;
       const u = await sb(`/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}&select=usuario`, { token: user.token });
       const usuario = u.ok && Array.isArray(u.data) && u.data[0] ? u.data[0].usuario : '';
-      return json(res, 200, { ok: true, email: user.email, usuario, perfil: row ? { rangos: cleanRanges(row.rangos), fuente: cleanSource(row.fuente), actualizado: row.actualizado } : null });
+      // Si la mascota guardada ya no está desbloqueada (p. ej. la cuenta dejó de ser admin), vuelve a la de por defecto.
+      let mascota = row ? cleanMascota(row.mascota) : null;
+      if (mascota) {
+        const cuenta = await cuentaDe(user).catch(() => null);
+        const m = cuenta && cuenta.mascotas.find(x => x.id === mascota);
+        if (cuenta && !(m && m.desbloqueada)) {
+          mascota = MASCOTA_POR_DEFECTO;
+          await sb(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}`, { method: 'PATCH', token: user.token, body: { mascota }, headers: { prefer: 'return=minimal' } });
+        }
+      }
+      if (row && !mascota) mascota = MASCOTA_POR_DEFECTO;           // cuenta sin mascota elegida: la gratuita de siempre
+      return json(res, 200, { ok: true, email: user.email, usuario, perfil: row ? { rangos: cleanRanges(row.rangos), fuente: cleanSource(row.fuente), mascota, actualizado: row.actualizado } : null });
     }
     const b = await readJson(req);
-    const rangos = cleanRanges(b?.rangos), fuente = cleanSource(b?.fuente);
-    if (!rangos && !fuente) return fail(res, 'datos', 'No hay nada válido que guardar.');
+    const rangos = cleanRanges(b?.rangos), fuente = cleanSource(b?.fuente), mascota = cleanMascota(b?.mascota);
+    if (b?.mascota !== undefined && !mascota) return fail(res, 'mascota', 'Esa mascota no existe.');
+    if (mascota) {                                                // ¿la tiene desbloqueada? (la base de datos lo vuelve a comprobar)
+      let cuenta;
+      try { cuenta = await cuentaDe(user); } catch (e) { return fail(res, e.error || 'supabase', e.mensaje, e.status || 502); }
+      const m = cuenta.mascotas.find(x => x.id === mascota);
+      if (!m) return fail(res, 'mascota', 'Esa mascota no existe.');
+      if (!m.desbloqueada) return fail(res, 'mascota-bloqueada', `La mascota «${m.nombre}» todavía no está desbloqueada en tu cuenta.`, 403);
+    }
+    if (!rangos && !fuente && !mascota) return fail(res, 'datos', 'No hay nada válido que guardar.');
     const row = { id: user.id, actualizado: new Date().toISOString() };
     if (rangos) row.rangos = rangos;
     if (fuente) row.fuente = fuente;
+    if (mascota) row.mascota = mascota;                           // solo se cambian las columnas que llegan
     const r = await sb('/rest/v1/perfiles?on_conflict=id', { method: 'POST', token: user.token, body: row, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } });
+    if (!r.ok && /mascota_bloqueada/.test(String(r.data?.message || ''))) return fail(res, 'mascota-bloqueada', 'Esa mascota todavía no está desbloqueada en tu cuenta.', 403);
     if (!r.ok) return fail(res, 'supabase', r.status === 404 ? 'Falta crear la tabla «perfiles» en Supabase (supabase.sql).' : 'No se ha podido guardar tu perfil.', 502);
     return json(res, 200, { ok: true });
   }
@@ -356,9 +664,11 @@ async function api(req, res, url) {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.glb': 'model/gltf-binary',
-  '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
+  '.webp': 'image/webp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8',
 };
 // Solo se sirve la carpeta cliente, y en ella nunca archivos ocultos ni nada que no sea de la web.
+const GZIP = new Set(['.html', '.js', '.mjs', '.json', '.webmanifest', '.glb', '.svg', '.txt']);
+const gzCache = new Map();
 async function staticFile(req, res, url) {
   let rel;
   try { rel = normalize(decodeURIComponent(url.pathname)).replace(/^[/\\]+/, ''); } catch { return send(res, 400, 'Dirección no válida'); }
@@ -370,9 +680,17 @@ async function staticFile(req, res, url) {
   try {
     const st = await stat(file);
     if (!st.isFile()) return send(res, 404, 'No encontrado');
-    const data = await readFile(file);
     const cache = rel === 'index.html' || rel === 'sw.js' || rel === 'manifest.webmanifest' ? 'no-cache' : 'public, max-age=86400';
-    send(res, 200, data, { 'content-type': TYPES[extname(rel)], 'cache-control': cache });
+    const headers = { 'content-type': TYPES[extname(rel)], 'cache-control': cache, vary: 'Accept-Encoding' };
+    // Los modelos 3D y el código se envían comprimidos (un 35-40 % menos en las mascotas); se comprimen una vez y se guardan.
+    if (GZIP.has(extname(rel)) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const key = file + '|' + st.mtimeMs;
+      let gz = gzCache.get(key);
+      if (!gz) { gz = gzipSync(await readFile(file), { level: 9 }); gzCache.set(key, gz); }
+      return send(res, 200, req.method === 'HEAD' ? '' : gz, { ...headers, 'content-encoding': 'gzip', 'content-length': gz.length });
+    }
+    const data = await readFile(file);
+    send(res, 200, req.method === 'HEAD' ? '' : data, headers);
   } catch { send(res, 404, 'No encontrado'); }
 }
 
@@ -391,5 +709,7 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`Canelita en http://localhost:${PORT}`);
+  if (AUTH) console.log(PAGOS ? `Tienda de mascotas: activada (Stripe en modo ${STRIPE_KEY.startsWith('sk_live_') ? 'REAL' : 'pruebas'}).` : 'Tienda de mascotas: pagos desactivados (faltan STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET o SUPABASE_SERVICE_KEY).');
+  if (AUTH) console.log(SENSOR_KEY ? 'Vincular el sensor a la cuenta: activado.' : 'Vincular el sensor a la cuenta: desactivado (falta SENSOR_KEY en .env).');
   console.log(AUTH ? `Login activado con Supabase (${new URL(SB_URL).host}).` : 'Login desactivado: falta SUPABASE_URL o SUPABASE_ANON_KEY (mira .env.example).');
 });
