@@ -64,8 +64,10 @@ Mascota y sensor vinculados a la cuenta
   puede no entregar la glucosa (solo la da a seguidores); si pasa, la app explica cómo crear el seguidor.
 
 Roles y permisos
-- Cada cuenta tiene un rol en la tabla «cuentas»: user (por defecto al crear la cuenta) o admin. El usuario lo puede
+- Cada cuenta tiene un rol en la tabla «cuentas»: user (por defecto al crear la cuenta), admin (todo) o legacy (por encima de admin: todo lo suyo y, además, la demo). El usuario lo puede
   leer, pero no cambiar: ni desde la app ni llamando a Supabase directamente.
+- Modo prueba (solo legacy): en la colección, «Prueba · bloquear esta mascota» la deja como bloqueada solo en ese dispositivo
+  (se guarda en el navegador, no en la cuenta) para ver cómo queda y probar el desbloqueo sin pagar. No se puede bloquear la activa.
 - Dar o quitar admin: en Supabase → SQL Editor:  select public.asignar_rol('correo@ejemplo.com', 'admin');
 - Mascotas: tabla «mascotas» (catálogo; gratis sí/no; ahora solo el león es gratis) y «mascotas_usuario» (las compradas o regaladas). Un user
   puede usar las gratis y las suyas; un admin, todas (también las que se añadan). Lo comprueban el servidor

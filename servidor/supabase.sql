@@ -124,10 +124,10 @@ alter table public.sensores drop constraint if exists sensores_metodo_valido;
 alter table public.sensores add constraint sensores_metodo_valido check (metodo is null or metodo in ('librelink', 'librelinkup', 'share'));
 
 -- ---------- Roles, planes y catálogo de mascotas ----------
--- cuentas: rol (user/admin) y plan de cada usuario. El usuario lo lee pero no lo puede cambiar.
+-- cuentas: rol (user/legacy/admin) y plan de cada usuario. El usuario lo lee pero no lo puede cambiar.
 create table if not exists public.cuentas (
   id      uuid primary key references auth.users (id) on delete cascade,
-  rol     text not null default 'user' check (rol in ('user', 'admin')),
+  rol     text not null default 'user' check (rol in ('user', 'legacy', 'admin')),
   plan    text not null default 'gratis' check (plan in ('gratis')),   -- se añadirán planes al crear las suscripciones
   creado  timestamptz not null default now()
 );
@@ -137,6 +137,9 @@ create policy "cuenta propia: leer" on public.cuentas for select to authenticate
 revoke all on public.cuentas from anon, authenticated;
 grant select on public.cuentas to authenticated;
 insert into public.cuentas (id) select id from auth.users on conflict (id) do nothing;
+-- Rol «legacy» (por encima de admin: todo lo suyo y, además, la demo). En una base ya creada hay que rehacer la comprobación:
+alter table public.cuentas drop constraint if exists cuentas_rol_check;
+alter table public.cuentas add constraint cuentas_rol_check check (rol in ('user', 'legacy', 'admin'));
 
 create or replace function public.crear_cuenta() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -194,7 +197,7 @@ create or replace function public.puede_usar_mascota(p_usuario uuid, p_mascota t
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.mascotas m where m.id = p_mascota and m.activa and (
            m.gratis
-        or exists (select 1 from public.cuentas c where c.id = p_usuario and c.rol = 'admin')
+        or exists (select 1 from public.cuentas c where c.id = p_usuario and c.rol in ('admin', 'legacy'))
         or exists (select 1 from public.mascotas_usuario mu where mu.usuario = p_usuario and mu.mascota = m.id)));
 $$;
 revoke all on function public.puede_usar_mascota(uuid, text) from public, anon, authenticated;
@@ -221,7 +224,7 @@ create or replace function public.asignar_rol(p_email text, p_rol text) returns 
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid;
 begin
-  if p_rol not in ('user', 'admin') then raise exception 'rol_no_valido'; end if;
+  if p_rol not in ('user', 'legacy', 'admin') then raise exception 'rol_no_valido'; end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_email));
   if uid is null then raise exception 'usuario_no_encontrado'; end if;
   insert into public.cuentas (id, rol) values (uid, p_rol) on conflict (id) do update set rol = excluded.rol;

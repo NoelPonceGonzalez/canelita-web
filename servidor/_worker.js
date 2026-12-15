@@ -37,6 +37,7 @@ async function lluGet(s, path) {
   if (r.status === 429) throw { error: 'bloqueado', mensaje: 'Abbott ha limitado las consultas. Espera unos minutos.' };
   const j = await r.json().catch(() => null);
   if (!j || j.status !== 0) throw { relogin: true };
+  if (typeof j.ticket?.token === 'string' && j.ticket.token) s.token = j.ticket.token;   // LibreLinkUp renueva el permiso en cada respuesta: nos quedamos con el último
   return j.data;
 }
 // Sin contraseña (sensor vinculado a la cuenta): solo se usa la sesión guardada; si Abbott la rechaza, hay que volver a vincular.

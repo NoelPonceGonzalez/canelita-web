@@ -156,6 +156,9 @@ function authError(data) {
 const session = d => ({ access: d.access_token, refresh: d.refresh_token, expiresAt: Date.now() + (Number(d.expires_in) || 3600) * 1000, email: d.user?.email || '', usuario: d.user?.user_metadata?.usuario || '' });
 const validEmail = e => typeof e === 'string' && e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const validPass = p => typeof p === 'string' && p.length >= 5 && p.length <= 128;
+// Supabase no admite contraseñas de menos de 6 caracteres. A las de 5 se les añade siempre el mismo final antes de
+// mandarlas (al crearlas, al cambiarlas y al entrar), así que para el usuario su contraseña sigue siendo la de 5.
+const sbPass = p => (typeof p === 'string' && p.length === 5 ? p + '#canelita' : p);
 // Nombre de usuario: de 3 a 20 letras minúsculas sin tildes, números, punto o guion bajo. Nunca lleva @, así se distingue del correo.
 const validUser = u => typeof u === 'string' && /^[a-z0-9._]{3,20}$/.test(u);
 const rpc = (fn, args) => sb(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args });
@@ -181,12 +184,13 @@ const MASCOTA_POR_DEFECTO = 'leon';                              // la de las cu
 const cleanMascota = m => (typeof m === 'string' && /^[a-z0-9_]{2,30}$/.test(m) ? m : null);
 
 /* ---------- roles y permisos ----------
-   El rol (user/admin) y el plan están en la tabla «cuentas», que el usuario puede leer pero no cambiar. Los permisos
+   El rol (user/legacy/admin) y el plan están en la tabla «cuentas», que el usuario puede leer pero no cambiar. Los permisos
    se deciden aquí, en el servidor, a partir del rol y del plan; la app solo los enseña. Para añadir suscripciones:
    nuevos planes en «cuentas.plan» y sus permisos en PERMISOS_PLAN. */
 const PERMISOS_ROL = {
   user:  ['app', 'mascotas.gratis', 'mascotas.propias'],
   admin: ['*'],                                                     // todo, también lo que se añada en el futuro
+  legacy: ['*', 'demo'],                                            // por encima de admin: todo lo suyo y, además, la demo
 };
 const PERMISOS_PLAN = { gratis: [] };                                 // p. ej. premium: ['mascotas.premium', …]
 function permisos(rol, plan) {
@@ -295,12 +299,12 @@ async function api(req, res, url) {
     let email = id;
     if (!id.includes('@')) {
       if (!validUser(id)) return fail(res, 'credenciales', 'Usuario, correo o contraseña incorrectos.');
-      const u = await rpc('email_para_entrar', { p_usuario: id, p_password: password });
+      const u = await rpc('email_para_entrar', { p_usuario: id, p_password: sbPass(password) });
       if (!u.ok) return fail(res, 'supabase', u.status === 404 ? 'Falta preparar los nombres de usuario en Supabase (supabase.sql).' : 'No se ha podido comprobar el usuario.', 502);
       if (typeof u.data !== 'string' || !u.data) return fail(res, 'credenciales', 'Usuario, correo o contraseña incorrectos.');
       email = u.data;
     } else if (!validEmail(id)) return fail(res, 'correo', 'Ese correo no parece válido.');
-    const r = await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+    const r = await sb('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: sbPass(password) } });
     if (!r.ok) { const [error, mensaje] = authError(r.data); return fail(res, error, mensaje, r.status >= 500 ? 502 : 400); }
     return json(res, 200, { ok: true, sesion: session(r.data) });
   }
@@ -372,7 +376,7 @@ async function api(req, res, url) {
     const libre = await rpc('usuario_disponible', { p_usuario: usuario });
     if (libre.ok && libre.data === false) return fail(res, 'usuario-ocupado', 'Ese nombre de usuario ya está cogido. Prueba con otro.');
     // Primero la contraseña (si falla, se puede repetir sin más) y luego el nombre.
-    const pw = await sb('/auth/v1/user', { method: 'PUT', token, body: { password, data: { usuario } } });
+    const pw = await sb('/auth/v1/user', { method: 'PUT', token, body: { password: sbPass(password), data: { usuario } } });
     if (pw.status === 401 || pw.status === 403) return fail(res, 'sesion', 'Ha caducado. Vuelve a pedir el código.', 401);
     // «same_password»: la cuenta ya tenía esa contraseña (por ejemplo, al repetir el paso 3). No es un error.
     if (!pw.ok && !/same_password/.test(String(pw.data?.error_code || pw.data?.code || ''))) { const [error, mensaje] = authError(pw.data); return fail(res, error, mensaje, pw.status >= 500 ? 502 : 400); }
@@ -413,7 +417,7 @@ async function api(req, res, url) {
     if (!token || token.length > 4096) return fail(res, 'sesion', 'El enlace ha caducado. Vuelve a pedirlo desde «¿Olvidaste la contraseña?».', 401);
     const b = await readJson(req);
     if (!validPass(b?.password)) return fail(res, 'debil', 'La contraseña tiene que tener al menos 5 caracteres.');
-    const pw = await sb('/auth/v1/user', { method: 'PUT', token, body: { password: b.password } });
+    const pw = await sb('/auth/v1/user', { method: 'PUT', token, body: { password: sbPass(b.password) } });
     if (pw.status === 401 || pw.status === 403) return fail(res, 'sesion', 'El enlace ha caducado. Vuelve a pedirlo desde «¿Olvidaste la contraseña?».', 401);
     if (!pw.ok) {
       if (/same_password/.test(String(pw.data?.error_code || pw.data?.code || ''))) return fail(res, 'misma', 'Esa ya es tu contraseña. Elige una distinta o entra con ella.');
@@ -435,7 +439,7 @@ async function api(req, res, url) {
     if (!SENSOR_KEY) return fail(res, 'sin-clave', 'Este servidor todavía no puede vincular sensores (falta SENSOR_KEY en su configuración).', 503);
     const where = `/rest/v1/sensores?id=eq.${encodeURIComponent(user.id)}`;
     const readRow = async () => {
-      const r = await sb(where + '&select=proveedor,metodo,cuenta,sesion,estado,vinculado', { token: user.token });
+      const r = await sb(where + '&select=proveedor,metodo,cuenta,sesion,estado,vinculado,actualizado', { token: user.token });
       if (!r.ok) throw { status: 502, error: 'supabase', mensaje: r.status === 404 ? 'Falta crear la tabla «sensores» en Supabase (supabase.sql).' : 'No se ha podido leer el sensor de tu cuenta.' };
       return Array.isArray(r.data) ? r.data[0] || null : null;
     };
@@ -487,6 +491,7 @@ async function api(req, res, url) {
       const ses = unseal(row.sesion, user.id);
       const marcar = estado => sb(where, { method: 'PATCH', token: user.token, body: { estado, actualizado: new Date().toISOString() }, headers: { prefer: 'return=minimal' } });
       if (!ses) { await marcar('caducada'); return fail(res, 'caducada', 'La vinculación con el sensor ya no es válida. Vuelve a vincularlo.'); }
+      const antes = JSON.stringify(ses), tokenAntes = ses.token;   // el lector cambia «ses» sobre la marcha: se compara con la copia
       let out;
       try {
         out = row.proveedor === 'libre' ? await worker.libre('', '', ses) : await worker.dexcom('', '', ses.region, ses);
@@ -494,7 +499,11 @@ async function api(req, res, url) {
         if (e?.error === 'caducada') { await marcar('caducada'); return fail(res, 'caducada', e.mensaje); }
         return fail(res, e?.error || 'proveedor', e?.mensaje || 'No se ha podido contactar con el servicio del sensor.');
       }
-      if (JSON.stringify(out.sesion) !== JSON.stringify(ses))      // el proveedor ha cambiado algo de la sesión: se guarda
+      // El proveedor ha cambiado algo de la sesión: se guarda. Si solo es el permiso renovado (llega en cada lectura),
+      // basta con guardarlo una vez al día: el anterior sigue valiendo meses.
+      const soloToken = JSON.stringify({ ...out.sesion, token: tokenAntes }) === antes;
+      const viejo = !row.actualizado || Date.now() - Date.parse(row.actualizado) > 24 * 3600 * 1000;
+      if (JSON.stringify(out.sesion) !== antes && (!soloToken || viejo))
         await sb(where, { method: 'PATCH', token: user.token, body: { sesion: seal(out.sesion, user.id), actualizado: new Date().toISOString() }, headers: { prefer: 'return=minimal' } });
       return json(res, 200, { ok: true, sensor: row.proveedor, lecturas: out.lecturas, ritmo: out.ritmo });
     }

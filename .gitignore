@@ -8,3 +8,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Copia local de secretos (no usar este nombre)
+env.env
+
