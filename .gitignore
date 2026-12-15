@@ -1,0 +1,10 @@
+﻿# Dependencias y entornos
+node_modules/
+.env
+.env.*
+!.env.example
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

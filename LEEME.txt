@@ -1,0 +1,36 @@
+Canelita web
+
+Que es: una web instalable (PWA) de un solo archivo, sin compilacion, y su servidor.
+
+cliente/   lo que ve el usuario (lo unico que se publica como web)
+  - index.html: toda la app.
+  - assets/leon_canelita.glb: el leon con sus 19 animaciones (canelita_*). Es el unico modelo que usa la web.
+  - sw.js, manifest.webmanifest, icon-*.png: lo que hace falta para instalarla en el movil.
+servidor/  lo que corre en el servidor (nunca se sirve a la web)
+  - server.mjs: sirve la carpeta cliente, el puente de glucosa, el login y los perfiles (mira servidor/LEEME.txt).
+  - _worker.js: puente de glucosa (/api/glucosa). Lo usa server.mjs y es tambien el de Cloudflare Pages. No guarda nada.
+  - servidor-local.mjs: igual que server.mjs (por compatibilidad).
+  - supabase.sql, .env.example, package.json.
+render.yaml: en la raiz porque Render lo busca ahi; arranca servidor/server.mjs.
+
+Probar en el PC (con glucosa real): hace falta servirla, no vale abrir el archivo con doble clic.
+  cd canelita-web
+  node servidor/server.mjs       -> http://localhost:8788
+Solo ver la mascota y la demo: vale cualquier servidor estatico sobre la carpeta cliente (npx serve cliente).
+
+Primera vez: si la copia tiene el puente de glucosa, pide conectar el sensor (boton de arriba a la derecha).
+Si no lo tiene (servidor estatico cualquiera), entra sola en la demo, que recorre todos los estados con numeros inventados.
+Rangos: el otro boton de arriba. Animaciones a mano (escondido): tres toques seguidos en la palabra "Canelita",
+o dejarla pulsada; se ve una vez y vuelve a guiarse por la glucosa.
+
+Glucosa real: boton de la fuente > FreeStyle Libre (cuenta de LibreLinkUp que siga a quien lleva el sensor) o Dexcom
+(cuenta con Compartir activado). Tambien admite Nightscout (direccion https, token de solo lectura y "cors" en ENABLE).
+
+Publicada en https://canelita-9wx.pages.dev (Cloudflare Pages, proyecto "canelita"). Para volver a subirla tras un cambio:
+copiar cliente/index.html y cliente/assets a ../canelita-publicar (y servidor/_worker.js si cambia) y hacer doble clic en ../publicar.bat.
+En iPhone: Safari > Compartir > Anadir a pantalla de inicio.
+
+Animaciones: se hacen en ../blender (leon.blend + animaciones.py) y se exportan a assets/leon_canelita.glb.
+Los modelos originales descargados de Meshy estan en ../CanelitaTP1-Client-master/public.
+
+El leon de Meshy (plan gratuito) es CC BY 4.0: hay que citar a Meshy en la app.

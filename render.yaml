@@ -1,0 +1,18 @@
+# Render (render.com): New → Blueprint → elige este repositorio. Crea el servicio web gratis.
+# Después, en el servicio → Environment, rellena SUPABASE_URL y SUPABASE_ANON_KEY.
+# El servidor está en la carpeta servidor y sirve la web de la carpeta cliente.
+services:
+  - type: web
+    name: canelita
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node servidor/server.mjs
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
