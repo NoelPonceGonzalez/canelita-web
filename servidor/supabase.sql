@@ -10,6 +10,9 @@ create table if not exists public.perfiles (
   actualizado timestamptz not null default now()
 );
 
+-- Energía, cariño y ropa de cada mascota del usuario: { leon: { e, c, t, ropa: { cabeza, cara, cuello } }, … }
+alter table public.perfiles add column if not exists cuidados jsonb;
+
 alter table public.perfiles enable row level security;
 
 drop policy if exists "perfil propio: leer"      on public.perfiles;
@@ -325,3 +328,19 @@ grant select, insert, delete on public.mascotas_usuario to service_role;
 --   Authentication → Emails: "Confirm sign up" ← confirmar-registro.html, "Magic link or OTP" ← codigo-acceso.html,
 --   "Reset password" ← recuperar-contrasena.html.
 --   Authentication → URL Configuration: Site URL y Redirect URLs con la dirección de la app (mira servidor/LEEME.txt).
+
+-- ---------- Avisos con la app cerrada (notificaciones push) ----------
+-- Una fila por dispositivo suscrito: la dirección de su servicio de notificaciones, sus dos claves y sus ajustes de avisos.
+-- Solo la toca el servidor con la clave de servicio: no hay políticas, así que ni los usuarios ni la clave pública la ven.
+create table if not exists public.avisos_push (
+  endpoint    text primary key,
+  usuario     uuid not null references auth.users (id) on delete cascade,
+  p256dh      text not null,
+  auth        text not null,
+  ajustes     jsonb not null default '{}'::jsonb,
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now()
+);
+create index if not exists avisos_push_usuario on public.avisos_push (usuario);
+alter table public.avisos_push enable row level security;
+revoke all on public.avisos_push from anon, authenticated;

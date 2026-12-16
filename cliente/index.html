@@ -339,6 +339,55 @@
   .account span { font-size:12px; color:var(--soft); }
   .row button.danger { background:#fdecea; color:#b3261e; }
   .tabs button:disabled { display:none; }
+  /* ---------- avisos, interruptores, cuidado de la mascota y vestir ---------- */
+  .alertbar { position:fixed; left:12px; right:12px; top:calc(10px + env(safe-area-inset-top)); z-index:45; max-width:520px; margin:0 auto; display:flex; align-items:center; gap:10px;
+              padding:12px 12px 12px 16px; border-radius:20px; background:#3c3c40; color:#fff; box-shadow:0 14px 34px rgba(0,0,0,.28); animation:alertIn .4s cubic-bezier(.2,.9,.3,1.15); }
+  .alertbar[hidden] { display:none; }
+  .alertbar.low { background:#3a4f98; } .alertbar.vlow { background:#6a3d78; } .alertbar.high { background:#c2542a; } .alertbar.vhigh { background:#9d342c; }
+  .alertbar .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .alertbar b { font-size:15px; font-weight:700; } .alertbar .tx span { font-size:12.5px; opacity:.88; }
+  .alertbar .tx span:empty { display:none; }
+  .alertbar button { flex:none; border:0; border-radius:999px; height:36px; padding:0 13px; font:inherit; font-size:13px; font-weight:600; background:rgba(255,255,255,.2); color:#fff; }
+  .alertbar button.main { background:#fff; color:#111; }
+  .alertbar button:active { transform:scale(.95); }
+  @keyframes alertIn { from { transform:translateY(-130%); } }
+  .tool.bell.off { color:#b9b9be; }
+  .tool.bell.ring svg { animation:bellRing .9s ease-in-out 2; transform-origin:50% 12%; }
+  @keyframes bellRing { 0%, 100% { transform:rotate(0); } 20% { transform:rotate(16deg); } 40% { transform:rotate(-13deg); } 60% { transform:rotate(9deg); } 80% { transform:rotate(-5deg); } }
+  label.sw { margin:0; padding:8px 0; font-size:14.5px; }
+  label.sw small { display:block; font-size:12px; font-weight:400; color:var(--soft); margin-top:1px; }
+  label.sw input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; width:44px; height:26px; padding:0; margin:0; border:0; border-radius:999px; background:#d9d9de; position:relative; transition:background .2s; cursor:pointer; }
+  label.sw input[type=checkbox]::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s cubic-bezier(.3,1.4,.6,1); }
+  label.sw input[type=checkbox]:checked { background:#22a55a; }
+  label.sw input[type=checkbox]:checked::after { transform:translateX(18px); }
+  label.sw input[type=checkbox]:disabled { opacity:.45; }
+  .avsec { font-size:11.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--soft); margin:14px 0 2px; }
+  .avrow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0; font-size:14.5px; font-weight:500; }
+  .avrow[hidden] { display:none; }
+  .avrow select, .avrow input[type=time] { width:auto; height:38px; padding:0 10px; font-size:14px; background:var(--fill); }
+  #avBody { transition:opacity .2s; }
+  .care { display:flex; align-items:center; gap:12px; width:calc(100% - 44px); max-width:400px; margin:0 auto 10px; }
+  .care[hidden] { display:none; }
+  .care .bars { flex:1; display:flex; flex-direction:column; gap:7px; }
+  .care .bar { display:flex; align-items:center; gap:8px; }
+  .care .bar svg { width:15px; height:15px; flex:none; }
+  .care .bar.en svg { color:#e07b39; } .care .bar.ca svg { color:#e0527f; }
+  .care .bar i { flex:1; height:8px; border-radius:8px; background:var(--fill); overflow:hidden; display:block; }
+  .care .bar i b { display:block; height:100%; width:0; border-radius:8px; transition:width .7s cubic-bezier(.2,.8,.2,1); }
+  .care .bar.en i b { background:linear-gradient(90deg, #f0a93b, #e07b39); } .care .bar.ca i b { background:linear-gradient(90deg, #f58fb0, #e0527f); }
+  .care .bar.low svg { animation:carePulse 1.5s ease-in-out infinite; }
+  @keyframes carePulse { 50% { transform:scale(1.3); opacity:.6; } }
+  .care .feed { flex:none; height:44px; padding:0 15px; border:0; border-radius:14px; background:var(--ink); color:#fff; font:inherit; font-size:14px; font-weight:600; display:flex; align-items:center; gap:7px;
+                box-shadow:0 6px 16px rgba(0,0,0,.14); transition:transform .15s, opacity .2s; }
+  .care .feed svg { width:18px; height:18px; }
+  .care .feed:active { transform:scale(.94); }
+  .care .feed:disabled, .care .feed.wait { opacity:.4; }
+  .heart-up { position:fixed; z-index:30; pointer-events:none; font-size:24px; line-height:1; color:#e0527f; transform:translate(-50%, -50%); animation:heartUp 1.1s ease-out both; }
+  @keyframes heartUp { 0% { opacity:0; transform:translate(-50%, -50%) scale(.5); } 20% { opacity:1; } 100% { opacity:0; transform:translate(-50%, -220%) scale(1.25); } }
+  .wear { display:flex; gap:10px; margin:4px 0 12px; }
+  .wear div { flex:1; border-radius:16px; background:var(--fill); padding:14px 6px; text-align:center; display:flex; flex-direction:column; gap:3px; }
+  .wear b { font-size:14px; font-weight:600; } .wear small { font-size:11.5px; color:var(--soft); }
+  .coll-edit[hidden] { display:none; }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -349,10 +398,12 @@
   <div class="tools">
     <button class="tool pet" id="btnPet" aria-label="Cambiar de mascota" aria-haspopup="dialog"><img id="petFace" src="assets/avatares/leon.webp" width="30" height="30" alt=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="tool" id="btnSource" aria-label="Fuente de la glucosa"><span class="dot"></span><span id="chip">Conectar</span></button>
+    <button class="tool icon bell" id="btnAlerts" aria-label="Avisos" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button>
     <button class="tool icon" id="btnRanges" aria-label="Ajustes" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
     <button class="tool icon out" id="btnOut" aria-label="Cerrar sesión" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h9"/></svg><span id="outTxt" hidden>¿Salir?</span></button>
   </div>
 </header>
+<div class="alertbar" id="alertBar" role="alert" hidden><div class="tx"><b id="alertTitle"></b><span id="alertText"></span></div><button type="button" id="alertLater">30 min</button><button type="button" class="main" id="alertOk">Visto</button></div>
 
 <section class="reading" aria-live="polite">
   <div class="num" id="num">–</div>
@@ -371,6 +422,13 @@
   <canvas id="scene"></canvas>
   <div class="zzz" id="zzz" hidden><span>z</span><span>z</span><span>z</span></div>
 </main>
+<div class="care" id="care" hidden>
+  <div class="bars">
+    <div class="bar en" id="barEn" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2.5 5 13.5h5.5l-1 8 8.5-11h-5.5z"/></svg><i><b id="careEn"></b></i></div>
+    <div class="bar ca" id="barCa" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 4.5 6.3 4.5c2 0 3.6 1 5.7 3.2 2.1-2.2 3.7-3.2 5.7-3.2 3.7 0 5.4 3.9 3.9 7.3C19.5 16.4 12 21 12 21z"/></svg><i><b id="careCa"></b></i></div>
+  </div>
+  <button type="button" class="feed" id="careFeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.5a8.5 8.5 0 1 1-9-9 3.5 3.5 0 0 0 4 4.5 3.5 3.5 0 0 0 5 4.5z"/><path d="M9 10h.01M8.5 15h.01M13.5 16h.01M13 11.5h.01"/></svg>Dar de comer</button>
+</div>
 <div class="captions">
   <div class="bubble" id="bubble"></div>
   <div class="notice" id="notice"></div>
@@ -393,7 +451,7 @@
   </header>
   <div class="coll-head" id="collHead">
     <span class="coll-chip" id="collChip"></span>
-    <div class="coll-name"><h2 id="collName"></h2><button type="button" class="coll-edit" id="collEdit" aria-label="Cambiar el apodo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
+    <div class="coll-name"><h2 id="collName"></h2><button type="button" class="coll-edit" id="collEdit" aria-label="Cambiar el apodo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" class="coll-edit" id="collWear" aria-label="Vestir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5V8.6a2.3 2.3 0 1 0-2.3-2.3"/><path d="M12 9.5 3.6 15.6a1.3 1.3 0 0 0 .8 2.4h15.2a1.3 1.3 0 0 0 .8-2.4z"/></svg></button></div>
     <p id="collDesc"></p>
   </div>
   <div class="coll-stage" id="collStage">
@@ -421,6 +479,38 @@
   <div class="err" id="apodoErr" style="margin-top:8px"></div>
   <button type="button" class="forgot" id="apodoReset" style="padding:4px 0">Usar su nombre original</button>
   <div class="row"><button data-close>Ahora no</button><button class="go" id="apodoSave">Guardar</button></div>
+</dialog>
+
+<dialog id="dlgAvisos">
+  <h2 tabindex="-1" autofocus style="outline:none">Avisos</h2>
+  <p id="avIntro">Canelita te avisa cuando la glucosa sale de tus rangos. No sustituyen a las alarmas de tu sensor.</p>
+  <label class="sw"><span>Avisos activados</span><input type="checkbox" id="avOn"></label>
+  <div id="avBody">
+  <div class="avsec">Cuándo avisar</div>
+  <label class="sw"><span>Muy baja<small>Suena siempre, también en horario de silencio</small></span><input type="checkbox" id="avMuyBaja"></label>
+  <label class="sw"><span>Baja</span><input type="checkbox" id="avBaja"></label>
+  <label class="sw"><span>Alta</span><input type="checkbox" id="avAlta"></label>
+  <label class="sw"><span>Muy alta</span><input type="checkbox" id="avMuyAlta"></label>
+  <label class="sw"><span>Sube o baja rápido<small>Aunque siga en rango</small></span><input type="checkbox" id="avRapido"></label>
+  <label class="sw"><span>Sin datos<small>Si no llega glucosa en 20 minutos</small></span><input type="checkbox" id="avSinDatos"></label>
+  <div class="avsec">Cómo</div>
+  <div class="avrow"><span>Repetir si sigue igual</span><select id="avRepetir"><option value="5">cada 5 min</option><option value="10">cada 10 min</option><option value="15">cada 15 min</option><option value="30">cada 30 min</option><option value="60">cada hora</option><option value="0">no repetir</option></select></div>
+  <label class="sw"><span>Sonido<small>También al tocar a la mascota</small></span><input type="checkbox" id="avSonido"></label>
+  <label class="sw"><span>Vibración<small>Solo en móviles Android</small></span><input type="checkbox" id="avVibra"></label>
+  <label class="sw"><span>Notificación del sistema<small id="avNotiSub"></small></span><input type="checkbox" id="avNoti"></label>
+  <div class="avsec">Silencio</div>
+  <label class="sw"><span>Horario de silencio<small>Se enseña el aviso, pero sin sonido ni vibración</small></span><input type="checkbox" id="avSil"></label>
+  <div class="avrow" id="avSilRow"><span>De</span><input type="time" id="avDesde"><span>a</span><input type="time" id="avHasta"></div>
+  </div>
+  <div class="row"><button type="button" id="avTest">Probar aviso</button><button class="go" data-close>Listo</button></div>
+</dialog>
+
+<dialog id="dlgVestir">
+  <h2 tabindex="-1" autofocus style="outline:none" id="vestirTitle">Vestir</h2>
+  <p>Aquí podrás ponerle sombreros, gafas y collares. Cada mascota guarda su propio conjunto, aunque cambies a otra.</p>
+  <div class="wear" id="wearSlots"></div>
+  <p>Los accesorios llegarán pronto.</p>
+  <div class="row"><button class="go" data-close>Listo</button></div>
 </dialog>
 
 <dialog id="dlgSource">
@@ -718,7 +808,7 @@ function paint(key, reading, notice) {
   $('arrow').textContent = reading ? arrowFromRate(reading.rate) : '';
   $('state').textContent = s.label;
   const waiting = source.mode === 'none';
-  if (!preview) $('bubble').textContent = waiting ? 'Conecta el sensor para empezar' : (asleep && (key === 'estable' || key === 'en-rango')) ? 'Durmiendo…' : s.say;
+  if (!preview) $('bubble').textContent = waiting ? 'Conecta el sensor para empezar' : (asleep && (key === 'estable' || key === 'en-rango')) ? 'Durmiendo…' : sayFor(key, reading);
   if (source.mode === 'demo') $('time').textContent = 'Demo · números inventados';
   else if (reading) {
     const mins = Math.round((Date.now() - reading.time) / 60000);
@@ -731,6 +821,7 @@ function paint(key, reading, notice) {
   $('btnSource').classList.toggle('demo', source.mode === 'demo');
   $('btnSource').classList.toggle('live', !!reading && source.mode !== 'demo');
   paintGauge(reading);
+  if (extrasOn) { afterPaint(key, reading); paintCare(); }
 }
 
 async function refresh() {
@@ -957,7 +1048,7 @@ $('rngSave').onclick = () => {
   $('insCopy').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + '/'); $('insCopy').textContent = 'Enlace copiado'; } catch { $('insCopy').textContent = location.host; } };
   $('install').hidden = standalone || inFrame;
   // caché mínima para que la app instalada abra aunque falle la red (la glucosa siempre se pide en directo)
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !inFrame) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !inFrame) navigator.serviceWorker.register('sw.js').catch(() => {});   // en localhost también, para probar las notificaciones
 }
 
 /* ---------- cuenta (login con Supabase a través del servidor) ----------
@@ -1009,6 +1100,7 @@ async function pullProfile() {
   if (r.email || r.usuario) { auth.email = r.email || auth.email; auth.usuario = r.usuario || auth.usuario || ''; saveAuth(auth); paintAccount(); }
   const p = r.perfil;
   if (!p) { pushProfile({ mascota: mascotId }); return migrateSensor(legacy); }   // cuenta nueva: se sube lo de este dispositivo (y su mascota)
+  if (extrasOn && p.cuidados) careMerge(p.cuidados);
   if (p.mascota) applyAccountPet(p.mascota);
   else savePet(mascotId);                                       // aún no había elegido: se guarda la de este dispositivo (león si no hay)
   if (p.rangos) { ranges = { ...DEFAULT_RANGES, ...p.rangos }; store.set('canelitaRanges', ranges); }
@@ -1114,7 +1206,7 @@ function signedOut(msg) {
   saveAuth(null);
   // al salir, este dispositivo olvida la fuente (con su contraseña) y vuelve a los rangos por defecto
   source = { mode: 'none', url: '', token: '', user: '', pass: '' }; store.set('canelitaSource', source); sensorSession = null; sensorCache = null; sensorLink = null; relinking = false; cuenta = null; paintRole();
-  ranges = { ...DEFAULT_RANGES }; store.set('canelitaRanges', ranges);
+  ranges = { ...DEFAULT_RANGES }; store.set('canelitaRanges', ranges); if (extrasOn) careReset();
   store.set('canelitaMascota', DEFAULT_MASCOT); if (mascotId !== DEFAULT_MASCOT) loadMascot(DEFAULT_MASCOT);   // la de la cuenta vuelve al entrar
   previousZone = null; paint('sin-valor', null, ''); paintAccount();
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
@@ -1257,6 +1349,7 @@ $('btnOut').onclick = () => {
   outArmed = Date.now() + 3000; $('btnOut').classList.add('sure'); $('outTxt').hidden = false; setTimeout(() => { if (Date.now() >= outArmed) outReset(); }, 3100);
 };
 $('btnLogout').onclick = async () => {
+  if (extrasOn) { pushOff(); pushBooted = false; }
   const token = auth && auth.access;
   if (token) apiJson('api/auth/salir', { method: 'POST', headers: { authorization: 'Bearer ' + token } }).catch(() => {});
   signedOut('');
@@ -1266,7 +1359,7 @@ paint('sin-valor', null, '');
 // La tapa de arranque (#boot) se quita cuando ya se sabe qué enseñar: la app o el login. Así no se ve la app un instante.
 function hideBoot() { const b = $('boot'); if (!b || b.classList.contains('out')) return; b.classList.add('out'); setTimeout(() => b.remove(), 250); }
 setTimeout(hideBoot, 8000);                                     // por si el servidor no responde nunca
-Promise.all([probeBridge(), apiJson('api/config').then(c => { authOn = !!(c && c.auth); pagosOn = !!(c && c.pagos); }).catch(() => { authOn = false; })]).then(async () => {
+Promise.all([probeBridge(), apiJson('api/config').then(c => { authOn = !!(c && c.auth); pagosOn = !!(c && c.pagos); if (extrasOn) pushKey = (c && c.vapid) || ''; }).catch(() => { authOn = false; })]).then(async () => {
   paintAccount();
   if (!authOn) { startApp(); return hideBoot(); }
   const link = readLink();
@@ -1286,10 +1379,10 @@ window.addEventListener('hashchange', () => { if (!authOn) return; const link = 
    del mareo y las «z». Para añadir otra mascota basta con su archivo, su carita y una línea en MASCOTS. */
 // «?v=N» en cada archivo: los modelos se guardan un día en el navegador; al cambiar un .glb hay que subir su número para que se vuelva a descargar.
 const MASCOTS = {                                  // lid: giro del hueso del párpado para cerrar del todo · head: hueso de la cabeza
-  leon:      { label: 'León',        file: 'assets/leon_canelita.glb?v=2',      lid: 2.23, head: 'head_02' },
-  chihuahua: { label: 'Chihuahua',   file: 'assets/chihuahua_canelita.glb?v=2', lid: 1.36, head: 'head_03' },
-  negro:     { label: 'Perro negro', short: 'Negro', file: 'assets/negro_canelita.glb?v=2', lid: 1.18, head: 'head_02' },
-  pinguino:  { label: 'Pingüino',    file: 'assets/pinguino_canelita.glb?v=3',  lid: 0.82, head: 'head_02' },
+  leon:      { label: 'León',        file: 'assets/leon_canelita.glb?v=3',      lid: 2.23, head: 'head_02' },
+  chihuahua: { label: 'Chihuahua',   file: 'assets/chihuahua_canelita.glb?v=3', lid: 1.36, head: 'head_03' },
+  negro:     { label: 'Perro negro', short: 'Negro', file: 'assets/negro_canelita.glb?v=3', lid: 1.18, head: 'head_02' },
+  pinguino:  { label: 'Pingüino',    file: 'assets/pinguino_canelita.glb?v=4',  lid: 0.82, head: 'head_02' },
 };
 // Nombre propio y personalidad de cada una (la cuenta los trae del catálogo «mascotas»; esto es por si no hay servidor).
 const PET_INFO = {
@@ -1397,11 +1490,11 @@ function petUnlocked(id) {
 }
 // Los ajustes (rangos, animaciones a mano, cuenta) son solo para legacy; en las copias sin cuentas los ve cualquiera.
 const canSettings = () => !authOn || !!(auth && cuenta && cuenta.rol === 'legacy');
-function paintRole() { $('accRole').hidden = !isAdmin(); $('adminBar').hidden = !isAdmin(); $('btnRanges').hidden = !canSettings(); paintDemo(); }
+function paintRole() { if (extrasOn) { setTimeout(careTick, 0); pushBoot(); } $('accRole').hidden = !isAdmin(); $('adminBar').hidden = !isAdmin(); $('btnRanges').hidden = !canSettings(); paintDemo(); }
 // Botón de la cabecera: la carita de la mascota activa; abre la colección. La elección va con la cuenta
 // (perfiles.mascota); en el dispositivo solo se guarda una copia para enseñarla al abrir sin esperar a la red.
 function petButtons(id, waiting) {
-  $('petFace').src = `assets/avatares/${id}.webp`; $('btnPet').classList.toggle('wait', waiting);
+  $('petFace').src = `assets/avatares/${id}.webp`; $('btnPet').classList.toggle('wait', waiting); if (extrasOn) setTimeout(careTick, 0);
   $('btnPet').setAttribute('aria-label', `Mascota: ${petData(id).apodo}. Abrir tu colección`);
   if (collOpen) paintCollection();
 }
@@ -1478,7 +1571,7 @@ function paintInfo() {
   const d = petData(collSel), active = collSel === mascotId, chip = $('collChip'), cta = $('collCta');
   $('collName').textContent = d.apodo;
   $('collDesc').textContent = (d.propio ? `${d.original} · ` : '') + `${d.especie} · ${d.personalidad}`;
-  $('collEdit').hidden = !(d.desbloqueada && accountMode());
+  $('collEdit').hidden = !(d.desbloqueada && accountMode()); $('collWear').hidden = !d.desbloqueada;
   $('collRestore').hidden = !(accountMode() && pagosOn);
   { const t = $('collTest'), tl = testLocked(collSel); t.hidden = !(isLegacy() && (tl || !active)); t.textContent = tl ? 'Prueba · desbloquear sin pagar' : 'Prueba · bloquear esta mascota'; }
   chip.className = 'coll-chip ' + (active ? 'active' : d.desbloqueada ? 'own' : 'locked');
@@ -1827,7 +1920,8 @@ function wanted(nowS) {
   for (const [name, d] of ROUTINE) { if (u < d) return name; u -= d; }
   return 'sentado';
 }
-canvas.addEventListener('pointerdown', () => {      // tocarlo: da la pata (y si duerme, se despierta un rato)
+canvas.addEventListener('pointerdown', e => {      // tocarlo: da la pata (y si duerme, se despierta un rato)
+  if (extrasOn) onPetTap(e);
   wakeUntil = performance.now() + 12000;
   if (!preview) { oneShot = 'pata'; routineStart = null; }
 });
@@ -1968,10 +2062,350 @@ function tick(ms) {
     zzz.style.left = ((_v.x + 1) / 2 * canvas.clientWidth) + 'px'; zzz.style.top = ((1 - _v.y) / 2 * canvas.clientHeight) + 'px'; }
   renderer.render(scene, camera);
 }
+
+/* =====================================================================================================================
+   Sonidos y vibración, avisos de glucosa, cuidado de la mascota (energía y cariño) y vestir.
+   Todo lo de este bloque se engancha al resto con «extrasOn»: hasta que no vale true, el resto de la página lo ignora.
+   ===================================================================================================================== */
+var extrasOn = false;
+
+/* ---------- ajustes de avisos, sonido y vibración (de este dispositivo) ---------- */
+const DEF_AJ = { on: true, muyBaja: true, baja: true, alta: true, muyAlta: true, rapido: true, sinDatos: true, repetir: 15,
+                 sonido: true, vibra: true, noti: false, sil: false, desde: '23:00', hasta: '07:00' };
+let aj = { ...DEF_AJ, ...store.get('canelitaAvisos', {}) };
+const saveAj = () => { store.set('canelitaAvisos', aj); $('btnAlerts').classList.toggle('off', !aj.on); if (extrasOn) pushSync(true); };
+
+/* ---------- sonidos: hechos con el propio navegador (sin archivos), cortos y suaves ---------- */
+let actx = null;
+function audio() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { actx = null; }
+  return actx;
+}
+window.addEventListener('pointerdown', () => { const c = audio(); if (c && c.state === 'suspended') c.resume().catch(() => {}); }, { passive: true });
+function tone(notes, vol) {                           // notes: [frecuencia, empieza (s), dura (s), forma de onda]
+  if (!aj.sonido) return;
+  const c = audio(); if (!c) return;
+  const go = () => {
+    const t0 = c.currentTime + 0.02;
+    for (const [f, at, d, type] of notes) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0 + at);
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d);
+      o.connect(g).connect(c.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.05);
+    }
+  };
+  if (c.state === 'running') return go();
+  const asked = performance.now();                    // sin un toque previo el navegador no deja sonar: si tarda en dejar, ya no se toca (sonaría a destiempo)
+  c.resume().then(() => { if (performance.now() - asked < 500) go(); }).catch(() => {});
+}
+const rep = (notes, n, gap) => Array.from({ length: n }, (_, i) => notes.map(([f, at, d, t]) => [f, at + i * gap, d, t])).flat();
+const SND = {
+  mimo:    [[660, 0, .09], [990, .07, .13]],
+  comer:   [[330, 0, .08, 'triangle'], [294, .12, .08, 'triangle'], [330, .24, .11, 'triangle']],
+  lleno:   [[392, 0, .10], [294, .11, .18]],
+  fiesta:  [[523, 0, .10], [659, .09, .10], [784, .18, .10], [1047, .27, .24]],
+  toque:   [[520, 0, .05]],
+  baja:    rep([[587, 0, .18], [440, .20, .30]], 2, .62),
+  alta:    rep([[440, 0, .18], [587, .20, .30]], 2, .62),
+  muyBaja: rep([[784, 0, .14, 'triangle'], [523, .16, .24, 'triangle']], 3, .50),
+  muyAlta: rep([[523, 0, .14, 'triangle'], [784, .16, .24, 'triangle']], 3, .50),
+  bajando: [[587, 0, .14], [494, .16, .22]],
+  subiendo:[[494, 0, .14], [587, .16, .22]],
+  sinDatos:[[523, 0, .12], [523, .22, .12]],
+};
+const sound = n => tone(SND[n] || [], /^muy/.test(n) ? 0.24 : 0.15);
+const buzz = p => { if (aj.vibra && navigator.vibrate) { try { navigator.vibrate(p); } catch {} } };
+const BUZZ = { muyBaja: [300, 120, 300, 120, 300], muyAlta: [300, 120, 300, 120, 300], baja: [220, 120, 220], alta: [220, 120, 220], bajando: [120, 80, 120], subiendo: [120, 80, 120], sinDatos: [120] };
+
+/* ---------- frases de la burbuja: varias por estado, para que no repita siempre la misma ---------- */
+function sayFor(key, reading) {
+  const now = performance.now(), self = sayFor;
+  if (reading !== undefined) self.reading = reading;
+  if (self.hold && now < self.holdUntil) return self.hold;
+  if (extrasOn) { const h = careHint(key); if (h) return h; }
+  const r = self.reading, rate = r && r.rate != null ? r.rate : 0;
+  const SAYS = {
+    'estable':  ['Todo tranquilo', 'Vas muy bien', 'Aquí, a tu lado', 'Todo en orden'],
+    'en-rango': ['¡De vuelta en rango!', '¡Bien! Otra vez en rango'],
+    'subiendo': rate >= 2 ? ['Sube rápido. Échale un ojo'] : ['Va subiendo…', 'Sube un poco'],
+    'bajando':  rate <= -2 ? ['Baja rápido. Mira tu sensor'] : ['Va bajando…', 'Baja un poco'],
+    'alta':     ['Está alta', 'Está alta. Mira tu sensor'],
+    'baja':     ['Está baja', 'Está baja. Mira tu sensor'],
+  };
+  const list = SAYS[key];
+  if (!list) return STATES[key].say;
+  const fast = Math.abs(rate) >= 2;
+  if (self.key !== key || self.fast !== fast || now - (self.at || 0) > 180000) { self.key = key; self.fast = fast; self.at = now; self.i = ((self.i || 0) + 1) % 12; }
+  return list[self.i % list.length];
+}
+// Frase de un momento (al comer, al acariciar…): se queda unos segundos y después vuelve la del estado.
+function say(text, ms = 3500) {
+  sayFor.hold = text; sayFor.holdUntil = performance.now() + ms;
+  if (!preview) $('bubble').textContent = text;
+  clearTimeout(say.timer);
+  say.timer = setTimeout(() => {
+    sayFor.hold = null;
+    if (!preview) $('bubble').textContent = source.mode === 'none' ? 'Conecta el sensor para empezar' : (asleep && (currentKey === 'estable' || currentKey === 'en-rango')) ? 'Durmiendo…' : sayFor(currentKey);
+  }, ms);
+}
+function playOneShot(name) { wakeUntil = performance.now() + 12000; if (!preview) { oneShot = name; routineStart = null; } }
+
+/* ---------- avisos de glucosa ----------
+   Con la app abierta (o en segundo plano mientras el navegador la deje viva): al salir de rango, si sube o baja rápido o
+   si dejan de llegar datos. «Visto» calla el aviso hasta que la glucosa vuelva a rango o empeore; «30 min» lo pospone.
+   No sustituyen a las alarmas del sensor: con la app cerrada no avisan (eso necesita que el servidor mande notificaciones). */
+const ALERTS = {
+  muyBaja:  { cls: 'vlow',  t: 'Glucosa muy baja', nivel: 4, d: 'Mira la app de tu sensor.' },
+  baja:     { cls: 'low',   t: 'Glucosa baja',     nivel: 3, d: 'Mira la app de tu sensor.' },
+  muyAlta:  { cls: 'vhigh', t: 'Glucosa muy alta', nivel: 3, d: 'Mira la app de tu sensor.' },
+  alta:     { cls: 'high',  t: 'Glucosa alta',     nivel: 2, d: 'Mira la app de tu sensor.' },
+  bajando:  { cls: 'low',   t: 'Baja rápido',      nivel: 1, d: 'Sigue en rango, pero baja deprisa.' },
+  subiendo: { cls: 'high',  t: 'Sube rápido',      nivel: 1, d: 'Sigue en rango, pero sube deprisa.' },
+  sinDatos: { cls: 'info',  t: 'Sin datos de glucosa', nivel: 1, d: '' },
+};
+const NO_DATA_MIN = 20;
+let al = { tipo: null, last: 0, ack: false, snooze: 0 }, noDataSince = 0, lastKey = null;
+const alEnabled = t => aj.on && (t === 'bajando' || t === 'subiendo' ? aj.rapido : !!aj[t]);
+function quietNow() {
+  if (!aj.sil) return false;
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), p = s => { const [h, mi] = String(s).split(':').map(Number); return (h || 0) * 60 + (mi || 0); };
+  const a = p(aj.desde), b = p(aj.hasta);
+  return a === b ? false : a < b ? (m >= a && m < b) : (m >= a || m < b);
+}
+function alertText(tipo, reading) {
+  const a = ALERTS[tipo];
+  if (tipo === 'sinDatos') return [a.t, `No llega glucosa desde hace ${Math.max(NO_DATA_MIN, Math.round((Date.now() - noDataSince) / 60000))} min.`];
+  return [`${a.t} · ${reading.mgdl} mg/dL ${arrowFromRate(reading.rate)}`.trim(), a.d];
+}
+function showAlert(tipo, reading) {
+  const [t, d] = alertText(tipo, reading), bar = $('alertBar');
+  bar.className = 'alertbar ' + ALERTS[tipo].cls; $('alertTitle').textContent = t; $('alertText').textContent = d; bar.hidden = false;
+  return [t, d];
+}
+function hideAlert() { $('alertBar').hidden = true; }
+async function notify(title, body) {
+  if (!aj.noti || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const opt = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'canelita-glucosa', renotify: true };
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    if (reg) await reg.showNotification(title, opt); else new Notification(title, opt);
+  } catch {}
+}
+function fireAlert(tipo, reading, test) {
+  al.last = Date.now();
+  const [t, d] = showAlert(tipo, reading);
+  if (quietNow() && tipo !== 'muyBaja' && !test) return;            // en silencio solo se enseña; la muy baja suena siempre
+  sound(tipo); buzz(BUZZ[tipo] || [150]);
+  const bell = $('btnAlerts'); bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+  if (document.hidden || test) notify(t, d || 'Canelita');
+}
+function afterPaint(key, reading) {
+  const now = Date.now();
+  if (key === 'en-rango' && lastKey !== 'en-rango') { sound('fiesta'); buzz([30, 40, 30]); }
+  lastKey = key;
+  const fresh = !!reading && now - reading.time < NO_DATA_MIN * 60000;
+  let tipo = null;
+  if (source.mode === 'demo' || source.mode === 'none') noDataSince = 0;      // la demo no avisa (para probar está «Probar aviso»)
+  else if (fresh) {
+    noDataSince = 0;
+    tipo = key === 'muy-baja' ? 'muyBaja' : key === 'baja' ? 'baja' : key === 'muy-alta' ? 'muyAlta' : key === 'alta' ? 'alta'
+         : reading.rate != null && reading.rate <= -2 ? 'bajando' : reading.rate != null && reading.rate >= 2 ? 'subiendo' : null;
+  } else {
+    noDataSince = noDataSince || (reading ? reading.time : now);
+    if (now - noDataSince >= NO_DATA_MIN * 60000) tipo = 'sinDatos';
+  }
+  if (tipo && !alEnabled(tipo)) tipo = null;
+  if (!tipo) { if (al.tipo) { al = { tipo: null, last: 0, ack: false, snooze: 0 }; hideAlert(); } return; }
+  if (tipo !== al.tipo) {
+    const peor = ALERTS[tipo].nivel > (al.tipo ? ALERTS[al.tipo].nivel : 0);
+    al.tipo = tipo;
+    if (peor) { al.ack = false; al.snooze = 0; al.last = 0; }       // empeora: vuelve a avisar aunque estuviera visto o pospuesto
+  }
+  if (al.ack || now < al.snooze) return hideAlert();
+  if (!al.last || (aj.repetir > 0 && tipo !== 'sinDatos' && now - al.last >= aj.repetir * 60000)) fireAlert(tipo, reading);   // «sin datos» avisa una vez por episodio
+  else if (!$('alertBar').hidden) showAlert(tipo, reading);         // sigue igual: solo se actualiza el número
+}
+$('alertOk').onclick = () => { al.ack = true; hideAlert(); sound('toque'); pushAccion('visto'); };
+$('alertLater').onclick = () => { al.snooze = Date.now() + 30 * 60000; al.last = 0; hideAlert(); sound('toque'); pushAccion('30'); };
+
+// ventana de avisos
+const AV_SW = { avOn: 'on', avMuyBaja: 'muyBaja', avBaja: 'baja', avAlta: 'alta', avMuyAlta: 'muyAlta', avRapido: 'rapido', avSinDatos: 'sinDatos', avSonido: 'sonido', avVibra: 'vibra', avSil: 'sil' };
+function paintAvisos() {
+  for (const [id, k] of Object.entries(AV_SW)) $(id).checked = !!aj[k];
+  $('avRepetir').value = String(aj.repetir); $('avDesde').value = aj.desde; $('avHasta').value = aj.hasta;
+  $('avBody').style.opacity = aj.on ? 1 : .4; $('avSilRow').hidden = !aj.sil;
+  const ok = 'Notification' in window, perm = ok ? Notification.permission : 'no';
+  $('avNoti').disabled = !ok || perm === 'denied'; $('avNoti').checked = ok && perm === 'granted' && aj.noti;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !('PushManager' in window);
+  $('avNotiSub').textContent = ios ? 'En iPhone: instala Canelita en la pantalla de inicio y ábrela desde su icono'
+    : !ok ? 'Este navegador no las admite' : perm === 'denied' ? 'Bloqueadas en los ajustes del navegador'
+    : pushSub ? 'Activadas: avisa también con la app cerrada' : pushKey && accountMode() ? 'Para que avise también con la app cerrada' : 'Cuando Canelita está en segundo plano';
+  $('avIntro').textContent = 'Canelita te avisa cuando la glucosa sale de tus rangos. ' + (pushSub ? 'Con las notificaciones activadas avisa también con la app cerrada (con el sensor vinculado a tu cuenta). '
+    : pushKey && accountMode() ? 'Activa «Notificación del sistema» para que avise también con la app cerrada. ' : 'Ahora mismo solo avisa con la app abierta. ') + 'No sustituyen a las alarmas de tu sensor.';
+}
+for (const [id, k] of Object.entries(AV_SW)) $(id).onchange = e => { aj[k] = e.target.checked; saveAj(); paintAvisos(); if (k === 'sonido' && aj.sonido) sound('mimo'); if (k === 'vibra' && aj.vibra) buzz(60); };
+$('avRepetir').onchange = e => { aj.repetir = Number(e.target.value) || 0; saveAj(); };
+$('avDesde').onchange = e => { aj.desde = e.target.value || '23:00'; saveAj(); };
+$('avHasta').onchange = e => { aj.hasta = e.target.value || '07:00'; saveAj(); };
+$('avNoti').onchange = async e => {
+  if (e.target.checked && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+  aj.noti = e.target.checked && 'Notification' in window && Notification.permission === 'granted';
+  store.set('canelitaAvisos', aj);
+  if (aj.noti) await pushOn(); else await pushOff();
+  paintAvisos();
+};
+$('avTest').onclick = async () => {
+  $('dlgAvisos').close(); const keep = al.last; fireAlert('baja', { mgdl: 62, rate: -1.2, time: Date.now() }, true); al.last = keep;
+  let wait = 6000;
+  if (pushSub && accountMode()) {                                   // además, una de verdad desde el servidor, para probarla con la app cerrada
+    const r = await authed('api/avisos/probar', { method: 'POST', body: JSON.stringify({ endpoint: pushSub.endpoint, espera: 10 }) }).catch(() => null);
+    if (r && r.ok) { $('alertText').textContent = 'En 10 segundos llegará otra desde el servidor: cierra la app para comprobarlo.'; wait = 12000; }
+  }
+  setTimeout(() => { if (!al.tipo) hideAlert(); }, wait);
+};
+$('btnAlerts').onclick = () => { paintAvisos(); $('dlgAvisos').showModal(); };
+
+/* ---------- cuidar a la mascota (solo legacy, de momento): energía y cariño ----------
+   Cada mascota tiene las suyas. Solo bajan las de la mascota activa; las demás se quedan como estaban hasta que se
+   vuelva a elegir. Nunca bajan de un mínimo (no enferma ni se muere) y, mientras la glucosa está fuera de rango, se
+   paran: en ese momento lo importante es la persona, y la mascota no pide nada. Con la barra llena ya no come más.
+   Se guardan en este dispositivo y en la cuenta (perfiles.cuidados), junto con lo que lleva puesto cada una (ropa). */
+const CARE_FLOOR = 15, CARE_E_H = 4, CARE_C_H = 2.5, CARE_NEW = 70, CARE_FEED = 25, CARE_PET = 5, CARE_FULL = 95;
+let care = store.get('canelitaCuidados', {}); if (!care || typeof care !== 'object' || Array.isArray(care)) care = {};
+let careTimer = 0, lastMimo = 0, careSentAt = 0;
+const careOn = () => isLegacy();
+const outOfRange = () => ['alta', 'muy-alta', 'baja', 'muy-baja'].includes(currentKey);
+function petCare(id) {
+  const s = care[id] && typeof care[id] === 'object' ? care[id] : (care[id] = { e: CARE_NEW, c: CARE_NEW, t: Date.now() });
+  if (!s.ropa || typeof s.ropa !== 'object') s.ropa = { cabeza: null, cara: null, cuello: null };
+  return s;
+}
+function saveCare(soon) {
+  store.set('canelitaCuidados', care);
+  if (!accountMode()) return;
+  clearTimeout(careTimer);
+  careTimer = setTimeout(() => { careSentAt = Date.now(); authed('api/perfil', { method: 'PUT', body: JSON.stringify({ cuidados: care }) }).catch(() => null); }, soon ? 400 : 2500);
+}
+function careMerge(remote) {                          // al entrar: de cada mascota vale lo más reciente (cuenta o este dispositivo)
+  if (!remote || typeof remote !== 'object') return;
+  for (const [id, v] of Object.entries(remote)) {
+    if (id === '_activa' || !v || typeof v !== 'object') continue;
+    if (!care[id] || !(care[id].t >= v.t)) care[id] = v;
+  }
+  if (remote._activa && !care._activa) care._activa = remote._activa;
+  store.set('canelitaCuidados', care); careTick();
+}
+function careReset() { care = {}; store.set('canelitaCuidados', care); $('care').hidden = true; }
+function careTick() {
+  if (!careOn() || !loaded) { $('care').hidden = true; return; }
+  const s = petCare(mascotId), now = Date.now();
+  if (care._activa !== mascotId) { care._activa = mascotId; s.t = now; }            // recién elegida: sigue como la dejaste
+  const h = Math.min(48, Math.max(0, (now - s.t) / 3.6e6));
+  if (!outOfRange()) { s.e = Math.max(Math.min(s.e, CARE_FLOOR), s.e - CARE_E_H * h); s.c = Math.max(Math.min(s.c, CARE_FLOOR), s.c - CARE_C_H * h); }
+  s.t = now; paintCare(); store.set('canelitaCuidados', care);
+  if (now - careSentAt > 10 * 60000) saveCare(false);            // el desgaste se sube a la cuenta como mucho cada 10 minutos; comer y mimos, al momento
+}
+function paintCare() {
+  if (!careOn()) { $('care').hidden = true; return; }
+  const s = petCare(mascotId), bad = outOfRange();
+  $('care').hidden = false;
+  $('careEn').style.width = s.e + '%'; $('careCa').style.width = s.c + '%';
+  $('barEn').classList.toggle('low', s.e < 30 && !bad); $('barCa').classList.toggle('low', s.c < 30 && !bad);
+  $('barEn').setAttribute('aria-label', `Energía: ${Math.round(s.e)} de 100`); $('barCa').setAttribute('aria-label', `Cariño: ${Math.round(s.c)} de 100`);
+  $('careFeed').classList.toggle('wait', bad);
+}
+function careHint(key) {
+  if (!careOn() || asleep || !(key === 'estable' || key === 'en-rango')) return '';
+  const s = petCare(mascotId);
+  return s.e < 30 ? 'Tengo hambre…' : s.c < 30 ? '¿Me haces un mimo?' : '';
+}
+$('careFeed').onclick = () => {
+  if (!careOn() || !loaded) return;
+  const s = petCare(mascotId), b = $('careFeed');
+  if (outOfRange()) return say('Ahora cuídate tú. Yo te espero.');
+  if (b.disabled) return;
+  b.disabled = true; setTimeout(() => { b.disabled = false; }, 2600);
+  if (s.e >= CARE_FULL) { playOneShot('sacudirse'); say('¡Ya no puedo más! Estoy a tope.'); sound('lleno'); buzz(30); return; }
+  s.e = Math.min(100, s.e + CARE_FEED); s.t = Date.now();
+  playOneShot('olfatear'); say(s.e >= CARE_FULL ? '¡Qué rico! Ya estoy a tope.' : '¡Ñam, ñam!'); sound('comer'); buzz([20, 60, 20]);
+  paintCare(); saveCare(true);
+};
+function hearts(x, y) {
+  for (let i = 0; i < 3; i++) {
+    const h = document.createElement('span'); h.className = 'heart-up'; h.textContent = '♥';
+    h.style.left = x + (i - 1) * 18 + 'px'; h.style.top = y - 10 - i * 6 + 'px'; h.style.animationDelay = i * 0.09 + 's';
+    document.body.append(h); setTimeout(() => h.remove(), 1300);
+  }
+}
+function onPetTap(e) {                                 // tocar a la mascota: suena para todos; en legacy, además, es un mimo
+  sound('mimo'); buzz(15);
+  if (!careOn() || !loaded) return;
+  hearts(e.clientX, e.clientY);
+  const now = performance.now(); if (now - lastMimo < 1200) return; lastMimo = now;
+  const s = petCare(mascotId), antes = s.c;
+  s.c = Math.min(100, s.c + CARE_PET);
+  if (antes < 100 && s.c >= 100) say('¡Cuánto cariño!', 2500);
+  paintCare(); saveCare(false);
+}
+setInterval(careTick, 60000);
+
+/* ---------- vestir: de momento solo el sitio. Cada mascota guarda su conjunto (care[id].ropa) aunque se cambie a otra ----------
+   Los modelos ya traen los huesos donde irán las cosas: ancla_cabeza (sombreros), ancla_cara (gafas) y ancla_cuello (collares). */
+const WEAR_SLOTS = [['cabeza', 'Cabeza', 'Sombreros y lazos'], ['cara', 'Cara', 'Gafas'], ['cuello', 'Cuello', 'Collares']];
+function openWear(id) {
+  const d = petData(id), r = petCare(id).ropa;
+  $('vestirTitle').textContent = `Vestir a ${d.apodo}`;
+  $('wearSlots').innerHTML = WEAR_SLOTS.map(([k, t, s]) => `<div><b>${t}</b><small>${r[k] ? r[k] : 'Nada puesto'}</small><small>${s}</small></div>`).join('');
+  $('dlgVestir').showModal();
+}
+$('collWear').onclick = () => { if (collSel) openWear(collSel); };
+
+/* ---------- avisos con la app cerrada (notificaciones push) ----------
+   Si el servidor las tiene configuradas (/api/config → vapid), al activar «Notificación del sistema» este dispositivo se
+   suscribe y el servidor vigila la glucosa cada 2 minutos y avisa aunque Canelita esté cerrada. Hace falta tener el sensor
+   vinculado a la cuenta. En iPhone solo funciona con la app instalada en la pantalla de inicio. */
+let pushKey = '', pushSub = null, pushSubTimer = 0, pushBooted = false;
+const pushBytes = k => Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pushReg() { try { return 'serviceWorker' in navigator && 'PushManager' in window ? (await navigator.serviceWorker.getRegistration()) || null : null; } catch { return null; } }
+async function pushOn() {
+  const reg = await pushReg();
+  if (!reg || !pushKey || !accountMode() || !('Notification' in window) || Notification.permission !== 'granted') return false;
+  try {
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushBytes(pushKey) }).catch(async () => {
+      const old = await reg.pushManager.getSubscription(); if (old) await old.unsubscribe();          // suscripción de otra clave: se rehace
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushBytes(pushKey) });
+    });
+    pushSub = sub;
+  } catch { pushSub = null; return false; }
+  return pushSync();
+}
+async function pushSync(later) {
+  if (!pushSub || !accountMode() || !aj.noti) return false;
+  const send = () => authed('api/avisos/suscribir', { method: 'POST', body: JSON.stringify({ sub: pushSub.toJSON(), ajustes: { ...aj, zona: Intl.DateTimeFormat().resolvedOptions().timeZone } }) }).then(r => !!(r && r.ok)).catch(() => false);
+  if (!later) return send();
+  clearTimeout(pushSubTimer); pushSubTimer = setTimeout(send, 800); return true;
+}
+async function pushOff() {                             // al desactivarlas o al cerrar sesión: este dispositivo deja de recibirlas
+  const reg = await pushReg(), sub = pushSub || (reg && await reg.pushManager.getSubscription().catch(() => null));
+  pushSub = null;
+  if (!sub) return;
+  apiJson('api/avisos/baja', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
+  try { await sub.unsubscribe(); } catch {}
+}
+function pushAccion(accion) { if (pushSub) apiJson('api/avisos/accion', { method: 'POST', body: JSON.stringify({ endpoint: pushSub.endpoint, accion }) }).catch(() => {}); }
+function pushBoot() {                                  // al entrar: si ya estaban activadas en este dispositivo, se renueva la suscripción
+  if (pushBooted || !accountMode() || !pushKey) return;
+  pushBooted = true;
+  if (aj.noti && 'Notification' in window && Notification.permission === 'granted') pushOn();
+}
+
+saveAj(); extrasOn = true; careTick();
+
 requestAnimationFrame(frame);
 // depuración: abre la página con ?debug y llama a __canelita.sim('vuelta', 2.2) para ver un instante concreto
 let simT = 0;
-window.__canelita = { THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get step() { return action && action.getClip().name; },
+window.__canelita = { alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get step() { return action && action.getClip().name; },
   sim(name, secs) { if (preview !== name) { preview = name; curName = null; } previewHold = true; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return name + ' · ' + (action ? action.getClip().name : '') + (queue.length ? ' (transición)' : ''); },
   run(secs) { const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return (preview ? 'a mano: ' : 'auto: ') + curName + ' · ' + (action ? action.getClip().name : ''); },
   auto(secs) { preview = null; previewHold = false; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return curName + ' · ' + (action ? action.getClip().name : ''); } };

@@ -98,3 +98,19 @@ Tienda de mascotas (pagos con Stripe)
   (te da el whsec_ para el .env). Tarjeta de prueba: 4242 4242 4242 4242, cualquier fecha futura y CVC.
 - Si algún día se publica como app nativa en App Store / Google Play, allí las compras deben ir por Apple / Google
   (la tabla «compras» ya admite proveedor apple y google).
+
+Avisos, sonidos, cuidado de la mascota y vestir (cliente/index.html, bloque «extrasOn»)
+- Avisos (todos): campana de la cabecera. Avisan con la app abierta al salir de rango, si sube o baja rápido o si no llegan
+  datos en 20 min. Los ajustes se guardan en el dispositivo (canelitaAvisos).
+- Avisos con la app cerrada: notificaciones push (avisos.mjs y el final de server.mjs). El servidor mira cada 2 minutos la
+  glucosa de quien tiene activada «Notificación del sistema» y el sensor vinculado, y manda el aviso. Hacen falta en .env (y
+  en Render, con los mismos valores) VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_CONTACT, SUPABASE_SERVICE_KEY y SENSOR_KEY, la
+  tabla avisos_push (supabase.sql) y un servidor que no se duerma. Al arrancar dice si están activados.
+  En el plan gratis de Render, el servidor se mantiene despierto con cron-job.org llamando cada 10 minutos a
+  https://TU-SERVICIO.onrender.com/api/despierto (ver PENDIENTE.md: más adelante, plan Starter de pago).
+  En iPhone solo llegan con la app instalada en la pantalla de inicio. No cubre Nightscout ni la demo.
+- Sonidos y vibración (todos): hechos con el navegador, sin archivos. Se apagan en la ventana de avisos.
+- Cuidado (solo legacy): energía y cariño por mascota. Solo bajan las de la mascota activa, nunca por debajo de 15, y se
+  paran con la glucosa fuera de rango. Se guardan en el dispositivo y en perfiles.cuidados (ver supabase.sql).
+- Vestir: icono de la percha en la colección. Cada mascota guarda su ropa en cuidados[mascota].ropa (cabeza, cara, cuello).
+  Los modelos traen los huesos ancla_cabeza, ancla_cara y ancla_cuello para colgar ahí los accesorios.

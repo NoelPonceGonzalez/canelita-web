@@ -29,6 +29,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from './_worker.js';
 import * as stripe from './stripe.mjs';
+import * as avisos from './avisos.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));        // carpeta servidor
 const root = fileURLToPath(new URL('../cliente/', import.meta.url)); // carpeta cliente: lo único que se sirve
@@ -66,6 +67,15 @@ const SB_SERVICE = (process.env.SUPABASE_SERVICE_KEY || '').trim();
 const PAGOS_OK = /^(sk|rk)_(test|live)_/.test(STRIPE_KEY) && /^whsec_/.test(STRIPE_WHSEC)
   && (/^sb_secret_/.test(SB_SERVICE) || decodeJwtRole(SB_SERVICE) === 'service_role');
 const PAGOS = !!(AUTH && PAGOS_OK);
+// Avisos de glucosa con la app cerrada (notificaciones push). Para que funcionen hacen falta:
+//   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY   las claves del servidor para firmar las notificaciones (se generan una vez)
+//   VAPID_CONTACT                          un «mailto:» de contacto, que piden los servicios de notificaciones
+//   SUPABASE_SERVICE_KEY                   para leer, sin que el usuario esté conectado, a quién hay que vigilar
+//   SENSOR_KEY                             para leer la glucosa con el permiso guardado
+// Y un servidor que no se duerma: es él quien mira la glucosa cada 2 minutos.
+const VAPID = { publica: (process.env.VAPID_PUBLIC_KEY || '').trim(), privada: (process.env.VAPID_PRIVATE_KEY || '').trim(), contacto: (process.env.VAPID_CONTACT || '').trim() };
+const SERVICE_OK = /^sb_secret_/.test(SB_SERVICE) || decodeJwtRole(SB_SERVICE) === 'service_role';
+const PUSH = !!(AUTH && SENSOR_KEY && SERVICE_OK && /^mailto:.+@.+|^https:\/\//.test(VAPID.contacto) && avisos.clavesOk(VAPID));
 if (SB_KEY && /service_role|^sb_secret_/.test(SB_KEY + (decodeJwtRole(SB_KEY) || ''))) {
   console.error('SUPABASE_ANON_KEY tiene una clave secreta (service_role). Pon la clave pública («anon» o «publishable»).');
   process.exit(1);
@@ -257,6 +267,31 @@ function maskAccount(u) {
   const vis = name.slice(0, Math.min(2, Math.max(1, name.length - 1)));
   return vis + '•••' + (dom ? '@' + dom : name.length > 3 ? name.slice(-1) : '');
 }
+// Energía, cariño y ropa de cada mascota (lo manda la app; aquí solo se limpia). «_activa» es la mascota que se estaba cuidando.
+function cleanCare(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {}; let n = 0;
+  const num = x => { x = Number(x); return Number.isFinite(x) ? Math.min(100, Math.max(0, Math.round(x * 10) / 10)) : 70; };
+  for (const [id, v] of Object.entries(o)) {
+    if (id === '_activa') { if (cleanMascota(v)) out._activa = v; continue; }
+    if (!cleanMascota(id) || !v || typeof v !== 'object' || n >= 60) continue;
+    const ropa = {};
+    for (const k of ['cabeza', 'cara', 'cuello']) { const r = v.ropa && v.ropa[k]; ropa[k] = typeof r === 'string' && /^[a-z0-9_-]{1,40}$/.test(r) ? r : null; }
+    const t = Number(v.t);
+    out[id] = { e: num(v.e), c: num(v.c), t: Number.isFinite(t) && t > 0 ? Math.round(t) : Date.now(), ropa }; n++;
+  }
+  return n ? out : null;
+}
+// Ajustes de avisos de un dispositivo (los manda la app al suscribirse a las notificaciones).
+function cleanAvisos(a) {
+  a = a && typeof a === 'object' ? a : {}; const out = {};
+  for (const k of ['on', 'muyBaja', 'baja', 'alta', 'muyAlta', 'rapido', 'sinDatos', 'sil']) out[k] = k === 'sil' ? a[k] === true : a[k] !== false;
+  out.repetir = [0, 5, 10, 15, 30, 60].includes(Number(a.repetir)) ? Number(a.repetir) : 15;
+  const hm = (v, d) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
+  out.desde = hm(a.desde, '23:00'); out.hasta = hm(a.hasta, '07:00');
+  out.zona = typeof a.zona === 'string' && /^[A-Za-z0-9_+\-\/]{1,64}$/.test(a.zona) ? a.zona : 'Europe/Madrid';
+  return out;
+}
 function cleanRanges(r) {
   if (!r || typeof r !== 'object') return null;
   const out = {};
@@ -284,7 +319,10 @@ async function api(req, res, url) {
     return send(res, r.status, await r.text(), Object.fromEntries(r.headers));
   }
 
-  if (p === '/api/config' && req.method === 'GET') return json(res, 200, { ok: true, auth: AUTH, pagos: PAGOS });
+  // «Despertador»: un servicio externo (cron-job.org) llama aquí cada 10 minutos para que Render no duerma el servidor
+  // y así siga vigilando la glucosa para los avisos. No toca la base de datos: responde al momento.
+  if (p === '/api/despierto' && (req.method === 'GET' || req.method === 'HEAD')) return json(res, 200, { ok: true, avisos: PUSH });
+  if (p === '/api/config' && req.method === 'GET') return json(res, 200, { ok: true, auth: AUTH, pagos: PAGOS, push: PUSH, vapid: PUSH ? VAPID.publica : '' });
 
   if (!AUTH) return fail(res, 'sin-auth', 'Este servidor no tiene el login configurado.', 404);
   if (req.method !== 'GET' && !sameOrigin(req)) return fail(res, 'origen', 'Petición no permitida.', 403);
@@ -623,11 +661,49 @@ async function api(req, res, url) {
     catch (e) { return fail(res, e.error || 'supabase', e.mensaje || 'No se ha podido leer tu cuenta.', e.status || 502); }
   }
 
+  /* ----- avisos con la app cerrada (notificaciones push) ----- */
+  if (p.startsWith('/api/avisos/') && req.method === 'POST') {
+    if (!PUSH) return fail(res, 'avisos-no-configurados', 'Este servidor todavía no puede avisar con la app cerrada.', 503);
+    const b = await readJson(req), ep = typeof b?.endpoint === 'string' ? b.endpoint : '';
+    // Estas dos llegan también desde la notificación o al cerrar sesión, sin sesión: el endpoint solo lo conoce ese dispositivo.
+    if (p === '/api/avisos/accion') {
+      if (limited(req, 'av-accion', 30)) return fail(res, 'limite', 'Demasiadas peticiones.', 429);
+      avisosAccion(ep, b?.accion === '30' ? '30' : 'visto'); return json(res, 200, { ok: true });
+    }
+    if (p === '/api/avisos/baja') {
+      if (limited(req, 'av-baja', 20) || !avisos.endpointOk(ep)) return fail(res, 'datos', 'Suscripción no válida.');
+      await sbAdmin(`/rest/v1/avisos_push?endpoint=eq.${encodeURIComponent(ep)}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } });
+      avSubs = avSubs.filter(x => x.endpoint !== ep); avState.delete(ep); return json(res, 200, { ok: true });
+    }
+    const user = await userFromToken(req);
+    if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
+    if (p === '/api/avisos/suscribir') {
+      if (limited(req, 'av-sub:' + user.id, 30)) return fail(res, 'limite', 'Demasiadas peticiones seguidas.', 429);
+      const sub = avisos.limpiaSub(b?.sub);
+      if (!sub) return fail(res, 'datos', 'Suscripción no válida.');
+      const row = { ...sub, usuario: user.id, ajustes: cleanAvisos(b?.ajustes), actualizado: new Date().toISOString() };
+      const r = await sbAdmin('/rest/v1/avisos_push?on_conflict=endpoint', { method: 'POST', body: row, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } });
+      if (!r.ok) return fail(res, 'supabase', r.status === 404 ? 'Falta crear la tabla «avisos_push» en Supabase (supabase.sql).' : 'No se ha podido guardar la suscripción.', 502);
+      avSubsAt = 0; return json(res, 200, { ok: true });
+    }
+    if (p === '/api/avisos/probar') {
+      if (limited(req, 'av-probar:' + user.id, 6)) return fail(res, 'limite', 'Demasiadas pruebas seguidas. Espera un minuto.', 429);
+      const r = await sbAdmin(`/rest/v1/avisos_push?endpoint=eq.${encodeURIComponent(ep)}&usuario=eq.${encodeURIComponent(user.id)}&select=endpoint,p256dh,auth`);
+      const sub = r.ok && Array.isArray(r.data) ? r.data[0] : null;
+      if (!sub) return fail(res, 'sin-suscripcion', 'Este dispositivo no tiene activadas las notificaciones.');
+      const espera = Math.min(30, Math.max(0, Number(b?.espera) || 0));
+      setTimeout(() => { avisos.enviar(sub, { tipo: 'prueba', t: 'Canelita · aviso de prueba', b: 'Así te avisaré aunque la app esté cerrada.' }, VAPID).then(x => { if (!x.ok) console.error('Aviso de prueba: el servicio de notificaciones respondió', x.status); }); }, espera * 1000);
+      return json(res, 200, { ok: true, espera });
+    }
+    return fail(res, 'ruta', 'No existe.', 404);
+  }
+
   if (p === '/api/perfil' && (req.method === 'GET' || req.method === 'PUT')) {
     const user = await userFromToken(req);
     if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
     if (req.method === 'GET') {
-      const r = await sb(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}&select=rangos,fuente,mascota,actualizado`, { token: user.token });
+      let r = await sb(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}&select=rangos,fuente,mascota,cuidados,actualizado`, { token: user.token });
+      if (!r.ok && r.status === 400) r = await sb(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}&select=rangos,fuente,mascota,actualizado`, { token: user.token });   // base sin la columna «cuidados» todavía
       if (!r.ok) return fail(res, 'supabase', r.status === 404 ? 'Falta crear la tabla «perfiles» en Supabase (supabase.sql).' : 'No se ha podido leer tu perfil.', 502);
       const row = Array.isArray(r.data) ? r.data[0] : null;
       const u = await sb(`/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}&select=usuario`, { token: user.token });
@@ -643,10 +719,10 @@ async function api(req, res, url) {
         }
       }
       if (row && !mascota) mascota = MASCOTA_POR_DEFECTO;           // cuenta sin mascota elegida: la gratuita de siempre
-      return json(res, 200, { ok: true, email: user.email, usuario, perfil: row ? { rangos: cleanRanges(row.rangos), fuente: cleanSource(row.fuente), mascota, actualizado: row.actualizado } : null });
+      return json(res, 200, { ok: true, email: user.email, usuario, perfil: row ? { rangos: cleanRanges(row.rangos), fuente: cleanSource(row.fuente), mascota, cuidados: cleanCare(row.cuidados), actualizado: row.actualizado } : null });
     }
     const b = await readJson(req);
-    const rangos = cleanRanges(b?.rangos), fuente = cleanSource(b?.fuente), mascota = cleanMascota(b?.mascota);
+    const rangos = cleanRanges(b?.rangos), fuente = cleanSource(b?.fuente), mascota = cleanMascota(b?.mascota), cuidados = cleanCare(b?.cuidados);
     if (b?.mascota !== undefined && !mascota) return fail(res, 'mascota', 'Esa mascota no existe.');
     if (mascota) {                                                // ¿la tiene desbloqueada? (la base de datos lo vuelve a comprobar)
       let cuenta;
@@ -655,10 +731,11 @@ async function api(req, res, url) {
       if (!m) return fail(res, 'mascota', 'Esa mascota no existe.');
       if (!m.desbloqueada) return fail(res, 'mascota-bloqueada', `La mascota «${m.nombre}» todavía no está desbloqueada en tu cuenta.`, 403);
     }
-    if (!rangos && !fuente && !mascota) return fail(res, 'datos', 'No hay nada válido que guardar.');
+    if (!rangos && !fuente && !mascota && !cuidados) return fail(res, 'datos', 'No hay nada válido que guardar.');
     const row = { id: user.id, actualizado: new Date().toISOString() };
     if (rangos) row.rangos = rangos;
     if (fuente) row.fuente = fuente;
+    if (cuidados) row.cuidados = cuidados;
     if (mascota) row.mascota = mascota;                           // solo se cambian las columnas que llegan
     const r = await sb('/rest/v1/perfiles?on_conflict=id', { method: 'POST', token: user.token, body: row, headers: { prefer: 'resolution=merge-duplicates,return=minimal' } });
     if (!r.ok && /mascota_bloqueada/.test(String(r.data?.message || ''))) return fail(res, 'mascota-bloqueada', 'Esa mascota todavía no está desbloqueada en tu cuenta.', 403);
@@ -717,8 +794,75 @@ http.createServer(async (req, res) => {
     if (!res.headersSent) fail(res, 'servidor', 'Ha fallado algo en el servidor.', 500);
   }
 }).listen(PORT, () => {
+  if (AUTH) console.log(PUSH ? 'Avisos con la app cerrada: activados (se mira la glucosa cada 2 minutos).' : 'Avisos con la app cerrada: desactivados (faltan VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_CONTACT, SUPABASE_SERVICE_KEY o SENSOR_KEY).');
   console.log(`Canelita en http://localhost:${PORT}`);
   if (AUTH) console.log(PAGOS ? `Tienda de mascotas: activada (Stripe en modo ${STRIPE_KEY.startsWith('sk_live_') ? 'REAL' : 'pruebas'}).` : 'Tienda de mascotas: pagos desactivados (faltan STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET o SUPABASE_SERVICE_KEY).');
   if (AUTH) console.log(SENSOR_KEY ? 'Vincular el sensor a la cuenta: activado.' : 'Vincular el sensor a la cuenta: desactivado (falta SENSOR_KEY en .env).');
   console.log(AUTH ? `Login activado con Supabase (${new URL(SB_URL).host}).` : 'Login desactivado: falta SUPABASE_URL o SUPABASE_ANON_KEY (mira .env.example).');
 });
+
+/* ---------- avisos con la app cerrada: el servidor vigila la glucosa de quien tiene notificaciones activadas ----------
+   Cada 2 minutos, por cada usuario con algún dispositivo suscrito y el sensor vinculado: lee la glucosa con el permiso
+   guardado, decide con sus rangos y sus ajustes si toca avisar (avisos.evaluar) y manda la notificación. El estado de cada
+   episodio (visto, pospuesto, última vez) vive en memoria: si el servidor se reinicia, como mucho repite un aviso. */
+const AV_CADA = 2 * 60000;
+const avState = new Map(), avLeido = new Map();
+let avSubs = [], avSubsAt = 0, avBusy = false;
+function avisosAccion(endpoint, cual) {                // «Visto» o «30 min»: vale para todos los dispositivos de ese usuario
+  const s = avSubs.find(x => x.endpoint === endpoint);
+  if (!s) return;
+  for (const x of avSubs) if (x.usuario === s.usuario) { const st = avState.get(x.endpoint) || {}; avisos.accion(st, cual); avState.set(x.endpoint, st); }
+}
+async function avisosUsuario(uid, subs) {
+  const q = encodeURIComponent(uid), where = `/rest/v1/sensores?id=eq.${q}`, minimal = { prefer: 'return=minimal' };
+  const [s, pf] = await Promise.all([sbAdmin(where + '&select=proveedor,sesion,estado,actualizado'), sbAdmin(`/rest/v1/perfiles?id=eq.${q}&select=rangos`)]);
+  const row = s.ok && Array.isArray(s.data) ? s.data[0] : null;
+  if (!row) return;                                    // sin sensor vinculado no hay nada que vigilar
+  const rangos = cleanRanges(pf.ok && Array.isArray(pf.data) && pf.data[0] ? pf.data[0].rangos : null) || avisos.RANGOS;
+  const caducada = 'La vinculación con el sensor ha caducado. Abre Canelita para volver a vincularlo.';
+  let lectura = null, ritmo = null, motivo = '';
+  const ses = row.estado === 'caducada' ? null : unseal(row.sesion, uid);
+  if (!ses) motivo = caducada;
+  else {
+    const antes = JSON.stringify(ses), tokenAntes = ses.token;
+    try {
+      const out = row.proveedor === 'libre' ? await worker.libre('', '', ses) : await worker.dexcom('', '', ses.region, ses);
+      const l = out.lecturas || [];
+      if (l.length) { lectura = { mgdl: l[0].mgdl, time: l[0].time }; ritmo = out.ritmo != null ? out.ritmo : null; }
+      const soloToken = JSON.stringify({ ...out.sesion, token: tokenAntes }) === antes;
+      const viejo = !row.actualizado || Date.now() - Date.parse(row.actualizado) > 24 * 3600 * 1000;
+      if (JSON.stringify(out.sesion) !== antes && (!soloToken || viejo))
+        await sbAdmin(where, { method: 'PATCH', body: { sesion: seal(out.sesion, uid), actualizado: new Date().toISOString() }, headers: minimal });
+    } catch (e) {
+      if (e?.error === 'caducada') { await sbAdmin(where, { method: 'PATCH', body: { estado: 'caducada', actualizado: new Date().toISOString() }, headers: minimal }); motivo = caducada; }
+      // cualquier otro fallo del proveedor es pasajero: no hay lectura esta vez y, si dura 20 minutos, sale «sin datos»
+    }
+  }
+  for (const sub of subs) {
+    const st = avState.get(sub.endpoint) || {}; avState.set(sub.endpoint, st);
+    const a = avisos.evaluar(st, sub.ajustes, lectura, ritmo, rangos, Date.now(), motivo);
+    if (!a) continue;
+    const r = await avisos.enviar(sub, a, VAPID);
+    if (r.gone) { await sbAdmin(`/rest/v1/avisos_push?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { method: 'DELETE', headers: minimal }); avSubsAt = 0; }
+    else if (!r.ok) console.error('Avisos: el servicio de notificaciones respondió', r.status);
+  }
+}
+async function avisosRonda() {
+  if (avBusy) return;
+  avBusy = true;
+  try {
+    if (Date.now() - avSubsAt > 60000) {
+      const r = await sbAdmin('/rest/v1/avisos_push?select=endpoint,usuario,p256dh,auth,ajustes');
+      if (r.ok && Array.isArray(r.data)) { avSubs = r.data; avSubsAt = Date.now(); for (const k of [...avState.keys()]) if (!avSubs.some(x => x.endpoint === k)) avState.delete(k); }
+    }
+    const users = new Map();
+    for (const x of avSubs) { if (x.ajustes && x.ajustes.on === false) continue; if (!users.has(x.usuario)) users.set(x.usuario, []); users.get(x.usuario).push(x); }
+    for (const [uid, subs] of users) {
+      if (Date.now() - (avLeido.get(uid) || 0) < AV_CADA - 5000) continue;
+      avLeido.set(uid, Date.now());
+      try { await avisosUsuario(uid, subs); } catch (e) { console.error('Avisos:', e?.mensaje || e?.message || e); }
+    }
+  } catch (e) { console.error('Avisos:', e?.mensaje || e?.message || e); }
+  finally { avBusy = false; }
+}
+if (PUSH) setInterval(avisosRonda, 30000);
