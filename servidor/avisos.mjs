@@ -107,7 +107,7 @@ export function evaluar(st, aj, lectura, ritmo, rangos, ahora = Date.now(), moti
     if (peor) { st.ack = false; st.snooze = 0; st.last = 0; }
   }
   if (st.ack || ahora < (st.snooze || 0)) return null;
-  const rep = Number(aj.repetir) || 0;
+  const rep = tipo === 'muyBaja' ? Math.min(Number(aj.repetir) || 5, 5) : Number(aj.repetir) || 0;   // la muy baja insiste cada 5 min hasta «Visto»
   if (st.last && !(rep > 0 && tipo !== 'sinDatos' && ahora - st.last >= rep * 60000)) return null;   // «sin datos» avisa una vez por episodio
   if (enSilencio(aj, ahora) && tipo !== 'muyBaja') return null;       // en silencio solo pasa la muy baja
   st.last = ahora;

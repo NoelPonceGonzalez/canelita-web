@@ -17,6 +17,11 @@ self.addEventListener('fetch', e => {
 });
 // Avisos de glucosa que manda el servidor (también con la app cerrada). Si Canelita está a la vista, la notificación
 // sale callada: el aviso con sonido ya lo da la propia app.
+// Cómo se ve: la cara de su mascota como imagen, una huella en la barra de estado, un emoji según el aviso y dos botones.
+// Los avisos de verdad se quedan en pantalla hasta que se tocan y suenan y vibran cada vez que se repiten (el sonido es el
+// de notificaciones del móvil: una web no puede poner otro ni saltarse el modo silencio).
+const EMOJI = { muyBaja: '🆘', baja: '🔻', alta: '🔺', muyAlta: '⚠️', bajando: '↘️', subiendo: '↗️', sinDatos: '📡', prueba: '🔔' };
+const VIBRA = { muyBaja: [500, 150, 500, 150, 500, 150, 800], baja: [300, 120, 300, 120, 300], muyAlta: [300, 120, 300, 120, 300], prueba: [200, 100, 200] };
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch {}
@@ -24,10 +29,12 @@ self.addEventListener('push', e => {
     const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const visible = cs.some(c => c.visibilityState === 'visible');
     const real = d.tipo && d.tipo !== 'prueba';
-    await self.registration.showNotification(d.t || 'Canelita', {
-      body: d.b || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'canelita-glucosa', renotify: !visible, silent: visible,
-      requireInteraction: d.tipo === 'muyBaja', data: d, vibrate: visible ? undefined : (d.tipo === 'muyBaja' ? [300, 120, 300, 120, 300] : [220, 120, 220]),
-      actions: real ? [{ action: 'visto', title: 'Visto' }, { action: '30', title: '30 min' }] : [],
+    const cara = typeof d.m === 'string' && /^[a-z0-9_]{2,30}$/.test(d.m) ? `assets/avatares/${d.m}.webp` : 'icon-192.png';
+    await self.registration.showNotification(`${EMOJI[d.tipo] || ''} ${d.t || 'Canelita'}`.trim(), {
+      body: d.b || '', icon: cara, badge: 'badge-96.png', tag: 'canelita-glucosa', renotify: true, silent: visible,
+      requireInteraction: real, timestamp: Number(d.ts) || Date.now(), data: d, lang: 'es',
+      vibrate: visible ? undefined : (VIBRA[d.tipo] || [250, 120, 250]),
+      actions: real ? [{ action: 'visto', title: '✓ Visto' }, { action: '30', title: '⏰ En 30 min' }] : [],
     });
   })());
 });

@@ -64,6 +64,25 @@
   .tool.out { color:var(--soft); }
   .tool.out.sure { width:auto; padding:0 12px; gap:6px; color:#c0392b; border-color:#f0c9c4; font-size:13px; font-weight:600; }
   .arrow { font-size:17px; font-weight:600; line-height:1; }
+  /* cabecera en el móvil: no caben el nombre y cinco botones con texto. Los botones se quedan en iconos de 36 px, la fuente de
+     la glucosa se ve como un icono con su punto de color (el texto sale entero en pantallas anchas) y el nombre usa lo que sobra */
+  #btnSource .srcico { display:none; }
+  @media (max-width:520px) {
+    header { padding:12px 14px 0 18px; gap:10px; }
+    header h1 { font-size:17px; padding-right:0; flex:1; }
+    .tools { gap:6px; }
+    .tool { height:36px; box-shadow:none; }
+    .tool.icon { width:36px; }
+    .tool.pet { padding:0 6px 0 3px; gap:1px; }
+    .tool.pet img { width:28px; height:28px; }
+    .tool.pet svg { width:12px; height:12px; }
+    #btnSource { position:relative; width:36px; padding:0; }
+    #btnSource #chip { display:none; }
+    #btnSource .srcico { display:block; width:18px; height:18px; }
+    #btnSource .dot { position:absolute; right:3px; top:3px; width:9px; height:9px; border:2px solid #fff; box-sizing:content-box; }
+    .tool.live .dot, .tool.demo .dot { box-shadow:none; }
+    .tool.out.sure { padding:0 10px; }
+  }
   .arrow:empty { display:none; }
   /* dónde cae el valor dentro de tus rangos */
   .gauge { position:relative; display:flex; gap:3px; width:min(240px,62vw); height:5px; margin:16px auto 0; }
@@ -392,6 +411,19 @@
   .tool.bell.ring svg { animation:bellRing .9s ease-in-out 2; transform-origin:50% 12%; }
   @keyframes bellRing { 0%, 100% { transform:rotate(0); } 20% { transform:rotate(16deg); } 40% { transform:rotate(-13deg); } 60% { transform:rotate(9deg); } 80% { transform:rotate(-5deg); } }
   label.sw { margin:0; padding:8px 0; font-size:14.5px; }
+  .perms { display:flex; flex-direction:column; gap:8px; }
+  .perm { display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:16px; background:var(--fill); }
+  .perm .pi { width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+  .perm .pi svg { width:20px; height:20px; }
+  .perm .pt { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .perm .pt b { font-size:14.5px; font-weight:600; }
+  .perm .pt span { font-size:12px; line-height:1.35; color:var(--soft); }
+  .perm .pb { flex:none; height:32px; padding:0 13px; border:0; border-radius:999px; background:var(--ink); color:#fff; font:inherit; font-size:13px; font-weight:600; }
+  .perm .ok { flex:none; width:28px; height:28px; border-radius:50%; background:#22a55a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4.2 4.2L18.5 7.5'/%3E%3C/svg%3E") center/15px no-repeat; animation:permOk .35s cubic-bezier(.3,1.6,.5,1); }
+  .perm .no { flex:none; font-size:12px; font-weight:600; color:#b26a00; }
+  .perm.bad { background:#fff6e5; }
+  @keyframes permOk { from { transform:scale(.3); opacity:0; } }
+  .perm-link { display:block; width:100%; margin:12px 0 0; padding:12px; border:0; border-radius:14px; background:var(--fill); font:inherit; font-size:14px; font-weight:600; color:var(--ink); }
   label.sw small { display:block; font-size:12px; font-weight:400; color:var(--soft); margin-top:1px; }
   label.sw input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; width:44px; height:26px; padding:0; margin:0; border:0; border-radius:999px; background:#d9d9de; position:relative; transition:background .2s; cursor:pointer; }
   label.sw input[type=checkbox]::after { content:''; position:absolute; left:3px; top:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s cubic-bezier(.3,1.4,.6,1); }
@@ -403,6 +435,22 @@
   .avrow[hidden] { display:none; }
   .avrow select, .avrow input[type=time] { width:auto; height:38px; padding:0 10px; font-size:14px; background:var(--fill); }
   #avBody { transition:opacity .2s; }
+  #dlgAvisos h2 { font-size:22px; letter-spacing:-.02em; margin-bottom:12px; }
+  .av-card { gap:12px; padding:14px !important; border-radius:18px; background:#eef8f1; transition:background .25s; }
+  .av-card.warn { background:#fff6e5; }
+  .av-card.off { background:var(--fill); }
+  .av-ic { width:42px; height:42px; border-radius:13px; background:#fff; color:#1a7a45; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+  .av-card.warn .av-ic { color:#b26a00; } .av-card.off .av-ic { color:var(--soft); }
+  .av-ic svg { width:22px; height:22px; }
+  .av-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .av-tx b { font-size:15.5px; font-weight:700; }
+  .av-tx span { font-size:12.5px; line-height:1.35; color:var(--soft); font-weight:500; }
+  .av-fix { display:block; width:100%; margin:8px 0 0; height:44px; border:0; border-radius:14px; background:var(--ink); color:#fff; font:inherit; font-size:14.5px; font-weight:600; }
+  .av-fix[hidden] { display:none; }
+  .av-seg { display:flex; gap:3px; padding:3px; border-radius:13px; background:var(--fill); margin:6px 0 2px; }
+  .av-seg button { flex:1; height:36px; border:0; border-radius:10px; background:none; font:inherit; font-size:13.5px; font-weight:600; color:var(--soft); transition:background .2s, color .2s; }
+  .av-seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .av-foot { margin:14px 0 0 !important; font-size:12px !important; }
   @property --p { syntax:'<number>'; inherits:true; initial-value:0; }
   /* cuidado (legacy): una pastilla pequeña bajo la mascota con dos anillos (energía y cariño) y el cuenco de comida */
   .care { display:flex; align-items:center; gap:10px; width:max-content; margin:0 auto 12px; padding:6px 6px 6px 10px; border-radius:999px;
@@ -478,7 +526,7 @@
   <h1 id="brand">Canelita</h1>
   <div class="tools">
     <button class="tool pet" id="btnPet" aria-label="Cambiar de mascota" aria-haspopup="dialog"><img id="petFace" src="assets/avatares/leon.webp" width="30" height="30" alt=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <button class="tool" id="btnSource" aria-label="Fuente de la glucosa"><span class="dot"></span><span id="chip">Conectar</span></button>
+    <button class="tool" id="btnSource" aria-label="Fuente de la glucosa"><span class="dot"></span><svg class="srcico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><span id="chip">Conectar</span></button>
     <button class="tool icon bell" id="btnAlerts" aria-label="Avisos" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button>
     <button class="tool icon" id="btnRanges" aria-label="Ajustes" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button>
     <button class="tool icon out" id="btnOut" aria-label="Cerrar sesión" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h9"/></svg><span id="outTxt" hidden>¿Salir?</span></button>
@@ -572,27 +620,28 @@
   <div class="row"><button data-close>Ahora no</button><button class="go" id="apodoSave">Guardar</button></div>
 </dialog>
 
+<dialog id="dlgPermisos">
+  <h2 tabindex="-1" autofocus style="outline:none">Para que Canelita te avise bien</h2>
+  <p>Canelita necesita unos permisos del teléfono para avisarte de la glucosa aunque no estés mirando la app. Puedes cambiarlos cuando quieras desde la campana.</p>
+  <div class="perms" id="permList"></div>
+  <div class="row"><button type="button" id="permLater">Ahora no</button><button class="go" id="permAll">Permitir todo</button></div>
+</dialog>
+
 <dialog id="dlgAvisos">
   <h2 tabindex="-1" autofocus style="outline:none">Avisos</h2>
-  <p id="avIntro">Canelita te avisa cuando la glucosa sale de tus rangos. No sustituyen a las alarmas de tu sensor.</p>
-  <label class="sw"><span>Avisos activados</span><input type="checkbox" id="avOn"></label>
+  <label class="sw av-card" id="avCard"><span class="av-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><span class="av-tx"><b id="avTitle">Avisos activados</b><span id="avSub"></span></span><input type="checkbox" id="avOn" aria-label="Avisos activados"></label>
+  <button type="button" class="av-fix" id="avFix" hidden></button>
   <div id="avBody">
-  <div class="avsec">Cuándo avisar</div>
-  <label class="sw"><span>Muy baja<small>Suena siempre, también en horario de silencio</small></span><input type="checkbox" id="avMuyBaja"></label>
-  <label class="sw"><span>Baja</span><input type="checkbox" id="avBaja"></label>
-  <label class="sw"><span>Alta</span><input type="checkbox" id="avAlta"></label>
-  <label class="sw"><span>Muy alta</span><input type="checkbox" id="avMuyAlta"></label>
-  <label class="sw"><span>Sube o baja rápido<small>Aunque siga en rango</small></span><input type="checkbox" id="avRapido"></label>
-  <label class="sw"><span>Sin datos<small>Si no llega glucosa en 20 minutos</small></span><input type="checkbox" id="avSinDatos"></label>
-  <div class="avsec">Cómo</div>
-  <div class="avrow"><span>Repetir si sigue igual</span><select id="avRepetir"><option value="5">cada 5 min</option><option value="10">cada 10 min</option><option value="15">cada 15 min</option><option value="30">cada 30 min</option><option value="60">cada hora</option><option value="0">no repetir</option></select></div>
-  <label class="sw"><span>Sonido<small>También al tocar a la mascota</small></span><input type="checkbox" id="avSonido"></label>
-  <label class="sw"><span>Vibración<small>Solo en móviles Android</small></span><input type="checkbox" id="avVibra"></label>
-  <label class="sw"><span>Notificación del sistema<small id="avNotiSub"></small></span><input type="checkbox" id="avNoti"></label>
-  <div class="avsec">Silencio</div>
-  <label class="sw"><span>Horario de silencio<small>Se enseña el aviso, pero sin sonido ni vibración</small></span><input type="checkbox" id="avSil"></label>
-  <div class="avrow" id="avSilRow"><span>De</span><input type="time" id="avDesde"><span>a</span><input type="time" id="avHasta"></div>
+    <div class="avsec">Cómo te avisa</div>
+    <label class="sw"><span>Sonido</span><input type="checkbox" id="avSonido"></label>
+    <label class="sw"><span>Vibración</span><input type="checkbox" id="avVibra"></label>
+    <div class="avsec">Si sigue igual, volver a avisar</div>
+    <div class="av-seg" id="avRep" role="radiogroup" aria-label="Volver a avisar"><button type="button" data-v="5">5 min</button><button type="button" data-v="15">15 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="0">No</button></div>
+    <div class="avsec">Por la noche</div>
+    <label class="sw"><span>Sin sonido de noche<small>Se ve el aviso, pero no suena. Una bajada fuerte suena siempre.</small></span><input type="checkbox" id="avSil"></label>
+    <div class="avrow" id="avSilRow"><span>De</span><input type="time" id="avDesde"><span>a</span><input type="time" id="avHasta"></div>
   </div>
+  <p class="av-foot">Te avisa si la glucosa baja o sube de tus rangos, si cambia muy rápido o si deja de llegar. No sustituye a las alarmas de tu sensor.</p>
   <div class="row"><button type="button" id="avTest">Probar aviso</button><button class="go" data-close>Listo</button></div>
 </dialog>
 
@@ -2312,9 +2361,13 @@ function showAlert(tipo, reading) {
   return [t, d];
 }
 function hideAlert() { $('alertBar').hidden = true; }
-async function notify(title, body) {
+const N_EMOJI = { muyBaja: '🆘', baja: '🔻', alta: '🔺', muyAlta: '⚠️', bajando: '↘️', subiendo: '↗️', sinDatos: '📡' };
+const N_VIBRA = { muyBaja: [500, 150, 500, 150, 500, 150, 800], baja: [300, 120, 300, 120, 300], muyAlta: [300, 120, 300, 120, 300] };
+async function notify(title, body, tipo, test) {
   if (!aj.noti || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const opt = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'canelita-glucosa', renotify: true };
+  title = `${N_EMOJI[tipo] || ''} ${title}`.trim();
+  const opt = { body, icon: `assets/avatares/${mascotId}.webp`, badge: 'badge-96.png', tag: 'canelita-glucosa', renotify: true, lang: 'es',
+                requireInteraction: !test, vibrate: N_VIBRA[tipo] || [250, 120, 250], timestamp: Date.now() };
   try {
     const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
     if (reg) await reg.showNotification(title, opt); else new Notification(title, opt);
@@ -2326,7 +2379,7 @@ function fireAlert(tipo, reading, test) {
   if (quietNow() && tipo !== 'muyBaja' && !test) return;            // en silencio solo se enseña; la muy baja suena siempre
   sound(tipo); buzz(BUZZ[tipo] || [150]);
   const bell = $('btnAlerts'); bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
-  if (document.hidden || test) notify(t, d || 'Canelita');
+  if (document.hidden || test) notify(t, d || 'Canelita', tipo, test);
 }
 function afterPaint(key, reading) {
   const now = Date.now();
@@ -2351,38 +2404,44 @@ function afterPaint(key, reading) {
     if (peor) { al.ack = false; al.snooze = 0; al.last = 0; }       // empeora: vuelve a avisar aunque estuviera visto o pospuesto
   }
   if (al.ack || now < al.snooze) return hideAlert();
-  if (!al.last || (aj.repetir > 0 && tipo !== 'sinDatos' && now - al.last >= aj.repetir * 60000)) fireAlert(tipo, reading);   // «sin datos» avisa una vez por episodio
+  const rep = tipo === 'muyBaja' ? Math.min(aj.repetir || 5, 5) : aj.repetir;        // la muy baja insiste cada 5 min hasta «Visto»
+  if (!al.last || (rep > 0 && tipo !== 'sinDatos' && now - al.last >= rep * 60000)) fireAlert(tipo, reading);   // «sin datos» avisa una vez por episodio
   else if (!$('alertBar').hidden) showAlert(tipo, reading);         // sigue igual: solo se actualiza el número
 }
 $('alertOk').onclick = () => { al.ack = true; hideAlert(); sound('toque'); pushAccion('visto'); };
 $('alertLater').onclick = () => { al.snooze = Date.now() + 30 * 60000; al.last = 0; hideAlert(); sound('toque'); pushAccion('30'); };
 
 // ventana de avisos
-const AV_SW = { avOn: 'on', avMuyBaja: 'muyBaja', avBaja: 'baja', avAlta: 'alta', avMuyAlta: 'muyAlta', avRapido: 'rapido', avSinDatos: 'sinDatos', avSonido: 'sonido', avVibra: 'vibra', avSil: 'sil' };
+// Cuándo avisar es siempre lo mismo para todos (bajada, subida, cambio rápido y sin datos): solo se elige cómo.
+Object.assign(aj, { muyBaja: true, baja: true, alta: true, muyAlta: true, rapido: true, sinDatos: true });
+const AV_SW = { avOn: 'on', avSonido: 'sonido', avVibra: 'vibra', avSil: 'sil' };
+let avFixDo = null;
 function paintAvisos() {
   for (const [id, k] of Object.entries(AV_SW)) $(id).checked = !!aj[k];
-  $('avRepetir').value = String(aj.repetir); $('avDesde').value = aj.desde; $('avHasta').value = aj.hasta;
+  const rep = [5, 15, 30, 0].reduce((b, v) => Math.abs(v - aj.repetir) < Math.abs(b - aj.repetir) || (aj.repetir === 0 && v === 0) ? v : b, 15);
+  for (const b of $('avRep').children) { const on = +b.dataset.v === rep; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
+  $('avDesde').value = aj.desde; $('avHasta').value = aj.hasta;
   $('avBody').style.opacity = aj.on ? 1 : .4; $('avSilRow').hidden = !aj.sil;
-  const ok = 'Notification' in window, perm = ok ? Notification.permission : 'no';
-  $('avNoti').disabled = !ok || perm === 'denied'; $('avNoti').checked = ok && perm === 'granted' && aj.noti;
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) && !('PushManager' in window);
-  $('avNotiSub').textContent = ios ? 'En iPhone: instala Canelita en la pantalla de inicio y ábrela desde su icono'
-    : !ok ? 'Este navegador no las admite' : perm === 'denied' ? 'Bloqueadas en los ajustes del navegador'
-    : pushSub ? 'Activadas: avisa también con la app cerrada' : pushKey && accountMode() ? 'Para que avise también con la app cerrada' : 'Cuando Canelita está en segundo plano';
-  $('avIntro').textContent = 'Canelita te avisa cuando la glucosa sale de tus rangos. ' + (pushSub ? 'Con las notificaciones activadas avisa también con la app cerrada (con el sensor vinculado a tu cuenta). '
-    : pushKey && accountMode() ? 'Activa «Notificación del sistema» para que avise también con la app cerrada. ' : 'Ahora mismo solo avisa con la app abierta. ') + 'No sustituyen a las alarmas de tu sensor.';
+  // Estado de arriba: si avisa, y si llega también con la app cerrada; si falta algo, un botón para arreglarlo.
+  const e = permEstado(), card = $('avCard'); let t, sub, warn = false, fix = '';
+  avFixDo = null;
+  if (!aj.on) { t = 'Avisos apagados'; sub = 'Canelita no te avisará de nada.'; }
+  else if (e.instalar) { t = 'Solo con la app abierta'; sub = 'En iPhone, para que te avise con la app cerrada, instálala en la pantalla de inicio.'; warn = true; fix = 'Cómo instalarla'; avFixDo = () => permPedir('instalar'); }
+  else if (e.noti === 'denied') { t = 'Solo con la app abierta'; sub = 'Las notificaciones están bloqueadas en el móvil.'; warn = true; fix = 'Cómo activarlas'; avFixDo = openPermisos; }
+  else if (e.noti === 'no') { t = 'Solo con la app abierta'; sub = 'Este navegador no admite notificaciones. Prueba con Chrome.'; warn = true; }
+  else if (e.noti === 'pedir') { t = 'Solo con la app abierta'; sub = 'Dale permiso para que te avise también con la app cerrada.'; warn = true; fix = 'Permitir notificaciones'; avFixDo = async () => { await permPedir('sonido'); await permPedir('noti'); }; }
+  else if (pushSub) { t = 'Avisos activados'; sub = 'Te avisa también con la app cerrada.'; }
+  else if (accountMode() && pushKey) { t = 'Avisos activados'; sub = 'Con la app cerrada, cuando el sensor esté vinculado a tu cuenta.'; }
+  else { t = 'Avisos activados'; sub = 'Mientras Canelita esté abierta o en segundo plano.'; }
+  $('avTitle').textContent = t; $('avSub').textContent = sub;
+  card.classList.toggle('warn', warn && aj.on); card.classList.toggle('off', !aj.on);
+  $('avFix').hidden = !fix || !aj.on; $('avFix').textContent = fix;
 }
 for (const [id, k] of Object.entries(AV_SW)) $(id).onchange = e => { aj[k] = e.target.checked; saveAj(); paintAvisos(); if (k === 'sonido' && aj.sonido) sound('mimo'); if (k === 'vibra' && aj.vibra) buzz(60); };
-$('avRepetir').onchange = e => { aj.repetir = Number(e.target.value) || 0; saveAj(); };
+$('avRep').onclick = e => { const b = e.target.closest('button'); if (!b) return; aj.repetir = +b.dataset.v; saveAj(); paintAvisos(); sound('toque'); };
 $('avDesde').onchange = e => { aj.desde = e.target.value || '23:00'; saveAj(); };
 $('avHasta').onchange = e => { aj.hasta = e.target.value || '07:00'; saveAj(); };
-$('avNoti').onchange = async e => {
-  if (e.target.checked && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
-  aj.noti = e.target.checked && 'Notification' in window && Notification.permission === 'granted';
-  store.set('canelitaAvisos', aj);
-  if (aj.noti) await pushOn(); else await pushOff();
-  paintAvisos();
-};
+$('avFix').onclick = async () => { if (avFixDo) await avFixDo(); paintAvisos(); };
 $('avTest').onclick = async () => {
   $('dlgAvisos').close(); const keep = al.last; fireAlert('baja', { mgdl: 62, rate: -1.2, time: Date.now() }, true); al.last = keep;
   let wait = 6000;
@@ -2711,10 +2770,97 @@ async function pushOff() {                             // al desactivarlas o al 
 }
 function pushAccion(accion) { if (pushSub) apiJson('api/avisos/accion', { method: 'POST', body: JSON.stringify({ endpoint: pushSub.endpoint, accion }) }).catch(() => {}); }
 function pushBoot() {                                  // al entrar: si ya estaban activadas en este dispositivo, se renueva la suscripción
-  if (pushBooted || !accountMode() || !pushKey) return;
+  if (!accountMode()) return;
+  if (!permTimer) permTimer = setTimeout(() => permMaybe(), 2500);   // y, si falta algún permiso, se piden
+  if (pushBooted || !pushKey) return;
   pushBooted = true;
   if (aj.noti && 'Notification' in window && Notification.permission === 'granted') pushOn();
 }
+let permTimer = 0;
+
+/* ---------- permisos del teléfono ----------
+   Lo que Canelita necesita del móvil para avisar bien: notificaciones (también con la app cerrada), sonido y vibración (el
+   navegador solo los deja después de un toque, así que se «despiertan» aquí) y que el teléfono no borre sus datos. En iPhone
+   las notificaciones solo existen con la app instalada en la pantalla de inicio. La ventana sale sola al entrar mientras falte
+   algo importante (como mucho una vez cada 3 días si se pulsa «Ahora no») y siempre desde la campana. */
+const permStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const permIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let permSonOk = false, permGuardaOk = false;
+function permEstado() {
+  const ok = 'Notification' in window, n = ok ? Notification.permission : 'no';
+  return {
+    instalar: permIOS() && !permStandalone(),                        // en iPhone, sin instalar no hay notificaciones
+    noti: n === 'granted' && aj.noti ? 'ok' : n === 'denied' ? 'denied' : ok ? 'pedir' : 'no',
+    sonido: permSonOk || (actx && actx.state === 'running') ? 'ok' : 'pedir',
+    guardar: permGuardaOk ? 'ok' : 'pedir',
+  };
+}
+const P_ICON = {
+  noti: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
+  sonido: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  guardar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  bateria: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3M7 12h5M9.5 9.5v5"/></svg>',
+  instalar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/></svg>',
+};
+function paintPermisos() {
+  const e = permEstado(), rows = [];
+  const row = (k, titulo, texto, estado, boton) => rows.push(`<div class="perm${estado === 'bad' ? ' bad' : ''}"><span class="pi" aria-hidden="true">${P_ICON[k]}</span><span class="pt"><b>${titulo}</b><span>${texto}</span></span>`
+    + (estado === 'ok' ? '<span class="ok" role="img" aria-label="Activado"></span>' : estado === 'bad' ? (boton ? `<span class="no">${boton}</span>` : '') : `<button type="button" class="pb" data-p="${k}">${boton}</button>`) + '</div>');
+  if (e.instalar) row('instalar', 'Instalar en el iPhone', 'En iPhone los avisos solo llegan con Canelita en la pantalla de inicio y abierta desde su icono.', 'pedir', 'Cómo');
+  if (e.noti === 'ok') row('noti', 'Notificaciones', pushSub ? 'Activadas: te avisa también con la app cerrada.' : 'Activadas.', 'ok');
+  else if (e.noti === 'denied') row('noti', 'Notificaciones', 'Bloqueadas. Actívalas en los ajustes del teléfono, en Canelita (o en tu navegador) → Notificaciones.', 'bad', '');
+  else if (e.noti === 'no') row('noti', 'Notificaciones', e.instalar ? 'Disponibles cuando la instales en la pantalla de inicio.' : 'Este navegador no las admite. Prueba con Chrome.', 'bad', 'No disponibles');
+  else row('noti', 'Notificaciones', 'Para avisarte de bajadas y subidas aunque tengas la app cerrada.', 'pedir', 'Permitir');
+  row('sonido', 'Sonido y vibración', e.sonido === 'ok' ? 'Listos: sonarán con los avisos.' : 'El móvil los bloquea hasta probarlos una vez.', e.sonido, 'Probar');
+  if (/Android/i.test(navigator.userAgent)) {                       // algunos Android «duermen» las apps y retrasan los avisos
+    const bat = !!(store.get('canelitaPermisos', {}) || {}).bateria;
+    row('bateria', 'Que el móvil no la duerma', bat ? 'Hecho: los avisos llegarán a su hora.' : 'Ajustes del móvil → Aplicaciones → Canelita (o Chrome) → Batería → «Sin restricciones».', bat ? 'ok' : 'pedir', 'Ya está');
+  }
+  row('guardar', 'Guardar datos', e.guardar === 'ok' ? 'El móvil no borrará tus ajustes.' : 'Que el móvil no borre tus ajustes al liberar espacio.', e.guardar, 'Permitir');
+  $('permList').innerHTML = rows.join('');
+  const falta = e.noti === 'pedir' || e.sonido !== 'ok' || e.guardar !== 'ok';
+  $('permAll').textContent = falta ? 'Permitir todo' : 'Listo';
+}
+async function permPedir(k) {
+  if (k === 'instalar') return $('insHow').click();
+  if (k === 'bateria') { store.set('canelitaPermisos', { ...(store.get('canelitaPermisos', {}) || {}), bateria: Date.now() }); return paintPermisos(); }
+  if (k === 'sonido') {                                               // un toque del usuario: ahora sí dejan sonar y vibrar
+    const c = audio(); if (c && c.state === 'suspended') await c.resume().catch(() => {});
+    aj.sonido = true; aj.vibra = true; saveAj();                  // al darle permiso, quedan encendidos
+    sound('mimo'); buzz([90, 60, 90]);
+    permSonOk = true;
+  }
+  if (k === 'guardar') {
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch {}
+    permGuardaOk = true;                                              // si el navegador no lo concede no hay nada más que hacer: no se insiste
+  }
+  if (k === 'noti' && 'Notification' in window) {
+    if (Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+    aj.noti = Notification.permission === 'granted'; store.set('canelitaAvisos', aj);
+    if (aj.noti) await pushOn();
+  }
+  paintPermisos(); if ($('dlgAvisos').open) paintAvisos();
+}
+$('permList').onclick = e => { const b = e.target.closest('[data-p]'); if (b) permPedir(b.dataset.p); };
+$('permAll').onclick = async () => {
+  const e = permEstado();
+  if (e.noti !== 'pedir' && e.sonido === 'ok' && e.guardar === 'ok') { permGuarda({ hecho: Date.now() }); return $('dlgPermisos').close(); }
+  await permPedir('sonido'); await permPedir('guardar'); if (e.noti === 'pedir') await permPedir('noti');
+  if (permEstado().noti !== 'pedir') permGuarda({ hecho: Date.now() });
+};
+const permGuarda = x => store.set('canelitaPermisos', { ...(store.get('canelitaPermisos', {}) || {}), ...x });
+$('permLater').onclick = () => { permGuarda({ despues: Date.now() }); $('dlgPermisos').close(); };
+function openPermisos() { for (const d of document.querySelectorAll('dialog[open]')) d.close(); paintPermisos(); $('dlgPermisos').showModal(); }
+// Sale sola al entrar si falta algo importante (notificaciones sin decidir o, en iPhone, sin instalar), sin tapar otra ventana.
+function permMaybe() {
+  if (!accountMode() || document.querySelector('dialog[open]') || collOpen) return;
+  const e = permEstado(), st = store.get('canelitaPermisos', {}) || {};
+  const importante = e.noti === 'pedir' || e.noti === 'denied' || (e.instalar && !st.hecho);
+  if (!importante || (st.despues && Date.now() - st.despues < 3 * 864e5)) return;
+  paintPermisos(); $('dlgPermisos').showModal();
+}
+$('dlgSource').addEventListener('close', () => setTimeout(permMaybe, 700));
+try { navigator.storage && navigator.storage.persisted && navigator.storage.persisted().then(v => { permGuardaOk = !!v; }); } catch {}
 
 saveAj(); extrasOn = true; careTick();
 

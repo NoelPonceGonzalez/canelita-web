@@ -730,7 +730,9 @@ async function api(req, res, url) {
       const sub = r.ok && Array.isArray(r.data) ? r.data[0] : null;
       if (!sub) return fail(res, 'sin-suscripcion', 'Este dispositivo no tiene activadas las notificaciones.');
       const espera = Math.min(30, Math.max(0, Number(b?.espera) || 0));
-      setTimeout(() => { avisos.enviar(sub, { tipo: 'prueba', t: 'Canelita · aviso de prueba', b: 'Así te avisaré aunque la app esté cerrada.' }, VAPID).then(x => { if (!x.ok) console.error('Aviso de prueba: el servicio de notificaciones respondió', x.status); }); }, espera * 1000);
+      const pf = await sbAdmin(`/rest/v1/perfiles?id=eq.${encodeURIComponent(user.id)}&select=mascota`);
+      const m = cleanMascota(pf.ok && Array.isArray(pf.data) && pf.data[0] ? pf.data[0].mascota : null) || 'leon';
+      setTimeout(() => { avisos.enviar(sub, { tipo: 'prueba', m, ts: Date.now(), t: 'Canelita · aviso de prueba', b: 'Así te avisaré aunque la app esté cerrada.' }, VAPID).then(x => { if (!x.ok) console.error('Aviso de prueba: el servicio de notificaciones respondió', x.status); }); }, espera * 1000);
       return json(res, 200, { ok: true, espera });
     }
     return fail(res, 'ruta', 'No existe.', 404);
@@ -858,10 +860,11 @@ function avisosAccion(endpoint, cual) {                // «Visto» o «30 min»
 }
 async function avisosUsuario(uid, subs) {
   const q = encodeURIComponent(uid), where = `/rest/v1/sensores?id=eq.${q}`, minimal = { prefer: 'return=minimal' };
-  const [s, pf] = await Promise.all([sbAdmin(where + '&select=proveedor,sesion,estado,actualizado'), sbAdmin(`/rest/v1/perfiles?id=eq.${q}&select=rangos`)]);
+  const [s, pf] = await Promise.all([sbAdmin(where + '&select=proveedor,sesion,estado,actualizado'), sbAdmin(`/rest/v1/perfiles?id=eq.${q}&select=rangos,mascota`)]);
   const row = s.ok && Array.isArray(s.data) ? s.data[0] : null;
   if (!row) return;                                    // sin sensor vinculado no hay nada que vigilar
   const rangos = cleanRanges(pf.ok && Array.isArray(pf.data) && pf.data[0] ? pf.data[0].rangos : null) || avisos.RANGOS;
+  const mascota = cleanMascota(pf.ok && Array.isArray(pf.data) && pf.data[0] ? pf.data[0].mascota : null) || 'leon';   // su cara sale en la notificación
   const caducada = 'La vinculación con el sensor ha caducado. Abre Canelita para volver a vincularlo.';
   let lectura = null, ritmo = null, motivo = '';
   const ses = row.estado === 'caducada' ? null : unseal(row.sesion, uid);
@@ -885,7 +888,7 @@ async function avisosUsuario(uid, subs) {
     const st = avState.get(sub.endpoint) || {}; avState.set(sub.endpoint, st);
     const a = avisos.evaluar(st, sub.ajustes, lectura, ritmo, rangos, Date.now(), motivo);
     if (!a) continue;
-    const r = await avisos.enviar(sub, a, VAPID);
+    const r = await avisos.enviar(sub, { ...a, m: mascota, ts: lectura ? lectura.time : Date.now() }, VAPID);
     if (r.gone) { await sbAdmin(`/rest/v1/avisos_push?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { method: 'DELETE', headers: minimal }); avSubsAt = 0; }
     else if (!r.ok) console.error('Avisos: el servicio de notificaciones respondió', r.status);
   }
