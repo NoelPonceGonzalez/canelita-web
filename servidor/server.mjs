@@ -22,7 +22,7 @@
 
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -48,6 +48,15 @@ const PORT = Number(process.env.PORT) || 8788;
 // Dirección pública de la app (opcional). Es adonde llevan los botones de los correos. Si no se pone, se usa la
 // dirección desde la que se ha abierto la app. Supabase solo la acepta si está en su lista de «Redirect URLs».
 const APP_URL = (process.env.APP_URL || '').replace(/\/+$/, '');
+// Cloudflare delante (opcional): la app se abre en la dirección de Cloudflare y su _worker.js pasa todo a este servidor.
+// El worker manda la dirección y la IP reales del usuario con una contraseña compartida (PROXY_SECRET, la misma en los dos);
+// sin ella no se fía de esas cabeceras (cualquiera podría inventárselas).
+const PROXY_SECRET = (process.env.PROXY_SECRET || '').trim();
+function viaProxy(req) {
+  const h = String(req.headers['x-canelita-proxy'] || '');
+  if (PROXY_SECRET.length < 24 || h.length !== PROXY_SECRET.length) return false;
+  return timingSafeEqual(Buffer.from(h), Buffer.from(PROXY_SECRET));
+}
 // Clave para cifrar el permiso de sesión del sensor que se guarda en Supabase (32 bytes en base64). Sin ella no se
 // puede vincular el sensor a la cuenta. Si cambia, los sensores vinculados dejan de valer y hay que volver a vincularlos.
 const SENSOR_KEY = (() => {
@@ -109,6 +118,8 @@ async function readJson(req) {
 // Dirección a la que vuelven los enlaces de los correos (la propia app).
 const appUrl = req => (APP_URL || origin(req)) + '/';
 function origin(req) {
+  const o = String(req.headers['x-canelita-origin'] || '');
+  if (viaProxy(req) && /^https:\/\/[a-z0-9.-]+$/i.test(o)) return o;   // detrás de Cloudflare: la dirección que ve el usuario
   const proto = (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (req.socket.encrypted ? 'https' : 'http');
   return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
 }
@@ -121,7 +132,7 @@ function sameOrigin(req) {
 // Freno sencillo para los intentos de entrar y de crear cuentas: 10 por minuto y por IP.
 const hits = new Map();
 function limited(req, key, max = 10, windowMs = 60_000) {
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  const ip = (viaProxy(req) && String(req.headers['x-canelita-ip'] || '').slice(0, 64)) || (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
   const k = key + '|' + ip, now = Date.now();
   const list = (hits.get(k) || []).filter(t => now - t < windowMs);
   list.push(now); hits.set(k, list);

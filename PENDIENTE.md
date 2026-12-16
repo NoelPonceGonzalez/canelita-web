@@ -7,9 +7,12 @@ Lista viva de lo que hemos decidido dejar para el futuro. Se va actualizando cad
 
 - **Servidor siempre despierto (plan A).** Pasar el servicio de Render al tipo de instancia **Starter** (unos 7 $/mes por
   servicio): no se duerme nunca y no depende de nadie de fuera. Se cambia en el servicio → Settings → Instance Type; la
-  dirección web no cambia. Mientras tanto se usa el **plan B**: cron-job.org llama cada 10 minutos a `/api/despierto`.
+  dirección web no cambia. Mientras tanto se usa el **plan B**: Supabase (tarea programada «canelita-despertador», con
+  pg_cron y pg_net) llama cada 10 minutos a `https://canelita-dgi6.onrender.com/api/despierto`. Si cambia la dirección de
+  Render, hay que cambiarla también en esa tarea.
   Pegas del plan B: el plan gratis tiene 750 horas al mes por espacio de trabajo (solo cabe un servicio encendido todo el
-  mes) y, si el despertador falla, esa noche no hay avisos.
+  mes) y, si el despertador falla, esa noche no hay avisos. Al pasar al plan A, borrar la tarea:
+  `select cron.unschedule('canelita-despertador');`
 - **Modo familia.** Que un familiar vea la mascota y la glucosa de otro y reciba sus avisos. Antes de hacerlo, decidir:
   quién invita a quién, qué ve exactamente el familiar, si recibe los avisos y cómo se deja de compartir.
 - **Accesorios de verdad.** Sombreros, gafas y collares (modelos 3D, por ejemplo con Meshy). Los cuatro animales ya

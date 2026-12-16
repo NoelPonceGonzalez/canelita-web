@@ -32,3 +32,5 @@ services:
         sync: false
       - key: VAPID_CONTACT
         sync: false
+      - key: PROXY_SECRET
+        sync: false

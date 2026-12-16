@@ -106,7 +106,8 @@ Avisos, sonidos, cuidado de la mascota y vestir (cliente/index.html, bloque «ex
   glucosa de quien tiene activada «Notificación del sistema» y el sensor vinculado, y manda el aviso. Hacen falta en .env (y
   en Render, con los mismos valores) VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_CONTACT, SUPABASE_SERVICE_KEY y SENSOR_KEY, la
   tabla avisos_push (supabase.sql) y un servidor que no se duerma. Al arrancar dice si están activados.
-  En el plan gratis de Render, el servidor se mantiene despierto con cron-job.org llamando cada 10 minutos a
+  En el plan gratis de Render, el servidor se mantiene despierto con una tarea de Supabase (pg_cron, «canelita-despertador»)
+  que llama cada 10 minutos a
   https://TU-SERVICIO.onrender.com/api/despierto (ver PENDIENTE.md: más adelante, plan Starter de pago).
   En iPhone solo llegan con la app instalada en la pantalla de inicio. No cubre Nightscout ni la demo.
 - Sonidos y vibración (todos): hechos con el navegador, sin archivos. Se apagan en la ventana de avisos.
@@ -114,3 +115,10 @@ Avisos, sonidos, cuidado de la mascota y vestir (cliente/index.html, bloque «ex
   paran con la glucosa fuera de rango. Se guardan en el dispositivo y en perfiles.cuidados (ver supabase.sql).
 - Vestir: icono de la percha en la colección. Cada mascota guarda su ropa en cuidados[mascota].ropa (cabeza, cara, cuello).
   Los modelos traen los huesos ancla_cabeza, ancla_cara y ancla_cuello para colgar ahí los accesorios.
+
+Dirección pública: Cloudflare delante de Render
+- La app se abre en https://canelita-9wx.pages.dev. Ahí solo hay un _worker.js (carpeta Canelita\canelita-cloudflare, fuera
+  de GitHub) que pasa todo a https://canelita-dgi6.onrender.com. Se publica con Canelita\publicar-cloudflare.bat y solo hay
+  que repetirlo si cambia la dirección de Render o PROXY_SECRET. La app se actualiza subiendo a GitHub, como siempre.
+- En Render: PROXY_SECRET (la misma que en el worker) y APP_URL=https://canelita-9wx.pages.dev. En Supabase, Site URL
+  y Redirect URLs con la dirección de Cloudflare.
