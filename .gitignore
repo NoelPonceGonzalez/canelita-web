@@ -12,3 +12,10 @@ Thumbs.db
 # Copia local de secretos (no usar este nombre)
 env.env
 
+# Blender: solo los scripts; los modelos y las carpetas del puente se quedan en el ordenador
+blender/cola/
+blender/cola2/
+blender/hecho/
+blender/salida/
+*.blend
+*.blend1

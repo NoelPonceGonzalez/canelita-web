@@ -22,7 +22,7 @@
 
 import http from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -48,15 +48,6 @@ const PORT = Number(process.env.PORT) || 8788;
 // Dirección pública de la app (opcional). Es adonde llevan los botones de los correos. Si no se pone, se usa la
 // dirección desde la que se ha abierto la app. Supabase solo la acepta si está en su lista de «Redirect URLs».
 const APP_URL = (process.env.APP_URL || '').replace(/\/+$/, '');
-// Cloudflare delante (opcional): la app se abre en la dirección de Cloudflare y su _worker.js pasa todo a este servidor.
-// El worker manda la dirección y la IP reales del usuario con una contraseña compartida (PROXY_SECRET, la misma en los dos);
-// sin ella no se fía de esas cabeceras (cualquiera podría inventárselas).
-const PROXY_SECRET = (process.env.PROXY_SECRET || '').trim();
-function viaProxy(req) {
-  const h = String(req.headers['x-canelita-proxy'] || '');
-  if (PROXY_SECRET.length < 24 || h.length !== PROXY_SECRET.length) return false;
-  return timingSafeEqual(Buffer.from(h), Buffer.from(PROXY_SECRET));
-}
 // Clave para cifrar el permiso de sesión del sensor que se guarda en Supabase (32 bytes en base64). Sin ella no se
 // puede vincular el sensor a la cuenta. Si cambia, los sensores vinculados dejan de valer y hay que volver a vincularlos.
 const SENSOR_KEY = (() => {
@@ -118,8 +109,6 @@ async function readJson(req) {
 // Dirección a la que vuelven los enlaces de los correos (la propia app).
 const appUrl = req => (APP_URL || origin(req)) + '/';
 function origin(req) {
-  const o = String(req.headers['x-canelita-origin'] || '');
-  if (viaProxy(req) && /^https:\/\/[a-z0-9.-]+$/i.test(o)) return o;   // detrás de Cloudflare: la dirección que ve el usuario
   const proto = (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || (req.socket.encrypted ? 'https' : 'http');
   return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
 }
@@ -132,7 +121,7 @@ function sameOrigin(req) {
 // Freno sencillo para los intentos de entrar y de crear cuentas: 10 por minuto y por IP.
 const hits = new Map();
 function limited(req, key, max = 10, windowMs = 60_000) {
-  const ip = (viaProxy(req) && String(req.headers['x-canelita-ip'] || '').slice(0, 64)) || (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
   const k = key + '|' + ip, now = Date.now();
   const list = (hits.get(k) || []).filter(t => now - t < windowMs);
   list.push(now); hits.set(k, list);
@@ -218,13 +207,31 @@ function permisos(rol, plan) {
   return [...new Set([...(PERMISOS_ROL[rol] || PERMISOS_ROL.user), ...(PERMISOS_PLAN[plan] || [])])];
 }
 const tiene = (lista, permiso) => lista.includes('*') || lista.includes(permiso);
+// Accesorios del probador (los mismos que en la web, cliente/index.html → WEAR). Admin y legacy los tienen todos; los demás
+// los desbloquean de uno en uno. El precio se decide aquí, nunca en el navegador (0,50 € es el mínimo que cobra Stripe).
+const ACCESORIOS = {
+  cabeza_copa: 'Chistera', cabeza_corona: 'Corona', cabeza_helice: 'Gorra de hélice', cabeza_fiesta: 'Gorro de fiesta', cabeza_gorra: 'Gorra', cabeza_lana: 'Gorro de lana',
+  cabeza_lazo: 'Lazo', cabeza_flor: 'Flor', cabeza_vaquero: 'Sombrero vaquero', cabeza_mago: 'Sombrero de mago', cabeza_chef: 'Gorro de chef', cabeza_santa: 'Gorro de Navidad',
+  cabeza_vikingo: 'Casco vikingo', cabeza_pirata: 'Pañuelo pirata', cabeza_unicornio: 'Cuerno de unicornio', cabeza_rana: 'Gorro de rana', cabeza_seta: 'Gorro de seta',
+  cabeza_conejo: 'Orejas de conejo', cabeza_gato: 'Orejas de gato', cabeza_reno: 'Cuernos de reno', cabeza_tiara: 'Tiara', cabeza_aureola: 'Aureola', cabeza_boina: 'Boina',
+  cabeza_paja: 'Sombrero de paja', cabeza_marinero: 'Gorro de marinero', cabeza_birrete: 'Birrete', cabeza_obra: 'Casco de obra',
+  cara_redondas: 'Gafas redondas', cara_sol: 'Gafas de sol', cara_rosas: 'Gafas rosas', cara_estrella: 'Gafas de estrella', cara_corazon: 'Gafas de corazón', cara_aviador: 'Gafas de aviador',
+  cara_tresd: 'Gafas 3D', cara_pixel: 'Gafas píxel', cara_esqui: 'Gafas de nieve', cara_antifaz: 'Antifaz', cara_monoculo: 'Monóculo', cara_parche: 'Parche',
+  cuello_collar: 'Collar', cuello_panuelo: 'Pañuelo', cuello_pajarita: 'Pajarita', cuello_cascabel: 'Cascabel', cuello_bufanda: 'Bufanda', cuello_corbata: 'Corbata', cuello_lazo: 'Lazo grande',
+  cuello_medalla: 'Medalla', cuello_cadena: 'Cadena', cuello_perlas: 'Collar de perlas', cuello_lei: 'Collar de flores', cuello_corazon: 'Colgante de corazón', cuello_hueso: 'Colgante de hueso',
+  cuello_sheriff: 'Placa de sheriff', cuello_guirnalda: 'Guirnalda',
+};
+const ACC_PRECIO = { centimos: 50, moneda: 'EUR' };
+const cleanAccesorio = a => (typeof a === 'string' && Object.hasOwn(ACCESORIOS, a) ? a : null);
+const tieneAccesorio = (cuenta, a) => !!(cuenta && cuenta.accesorios && (cuenta.accesorios.todos || cuenta.accesorios.mios.includes(a)));
 // Rol, plan, permisos y mascotas de un usuario, leídos con su propia sesión (cada uno solo ve lo suyo).
 async function cuentaDe(user) {
-  const [c, cat, propias, apodos] = await Promise.all([
+  const [c, cat, propias, apodos, acc] = await Promise.all([
     sb(`/rest/v1/cuentas?id=eq.${encodeURIComponent(user.id)}&select=rol,plan`, { token: user.token }),
     sb('/rest/v1/mascotas?select=id,nombre,apodo,personalidad,gratis,precio_centimos,moneda,orden&order=orden', { token: user.token }),
     sb(`/rest/v1/mascotas_usuario?usuario=eq.${encodeURIComponent(user.id)}&select=mascota`, { token: user.token }),
     sb(`/rest/v1/apodos?usuario=eq.${encodeURIComponent(user.id)}&select=mascota,apodo`, { token: user.token }),
+    sb(`/rest/v1/accesorios_usuario?usuario=eq.${encodeURIComponent(user.id)}&select=accesorio`, { token: user.token }),   // si la tabla aún no existe, no tiene ninguno
   ]);
   const mios = new Map(((apodos.ok && apodos.data) || []).map(x => [x.mascota, x.apodo]));
   if (!c.ok || !cat.ok || !propias.ok) throw { status: 502, error: 'supabase', mensaje: 'No se ha podido leer tu cuenta. Inténtalo en un momento.' };
@@ -236,7 +243,8 @@ async function cuentaDe(user) {
     precio: m.gratis ? null : (m.precio_centimos ? { centimos: m.precio_centimos, moneda: m.moneda || 'EUR' } : null),
     desbloqueada: tiene(lista, 'mascotas.todas') || (m.gratis && tiene(lista, 'mascotas.gratis')) || (mias.has(m.id) && tiene(lista, 'mascotas.propias')),
   }));
-  return { rol: fila.rol, plan: fila.plan, permisos: lista, mascotas };
+  const accesorios = { todos: tiene(lista, 'accesorios.todos'), mios: ((acc.ok && Array.isArray(acc.data) && acc.data) || []).map(x => x.accesorio).filter(cleanAccesorio), precio: ACC_PRECIO };
+  return { rol: fila.rol, plan: fila.plan, permisos: lista, mascotas, accesorios };
 }
 // Concede una compra que Stripe da por pagada. Si el usuario ya tenía esa mascota, se le devuelve el dinero.
 async function concederPago(ses) {
@@ -245,7 +253,7 @@ async function concederPago(ses) {
   const r = await sbAdmin('/rest/v1/rpc/conceder_compra', { method: 'POST', body: { p_compra: compra, p_referencia: ses.id, p_importe: ses.amount_total, p_moneda: ses.currency } });
   if (!r.ok) throw { mensaje: 'No se ha podido registrar la compra en la base de datos' };
   if (r.data === 'duplicada' && ses.payment_intent) {
-    await stripe.devolver(STRIPE_KEY, ses.payment_intent, 'mascota ya desbloqueada').catch(e => console.error('Devolución:', e?.detalle || e));
+    await stripe.devolver(STRIPE_KEY, ses.payment_intent, 'ya estaba desbloqueado').catch(e => console.error('Devolución:', e?.detalle || e));
     await marcarCompra(compra, 'reembolsada', 'duplicada');
   }
   return r.data;
@@ -485,7 +493,7 @@ async function api(req, res, url) {
   if (p.startsWith('/api/sensor')) {
     const user = await userFromToken(req);
     if (!user) return fail(res, 'sesion', 'Tu sesión ha caducado. Vuelve a entrar.', 401);
-    if (!SENSOR_KEY) return fail(res, 'sin-clave', 'Este servidor todavía no puede vincular sensores (falta SENSOR_KEY en su configuración).', 503);
+    if (!SENSOR_KEY) return fail(res, 'sin-clave', 'El servidor no ha cargado la clave para vincular sensores (SENSOR_KEY). Si ya está puesta en .env o en Render, hay que reiniciar el servidor.', 503);
     const where = `/rest/v1/sensores?id=eq.${encodeURIComponent(user.id)}`;
     const readRow = async () => {
       const r = await sb(where + '&select=proveedor,metodo,cuenta,sesion,estado,vinculado,actualizado', { token: user.token });
@@ -605,9 +613,9 @@ async function api(req, res, url) {
 
     // Historial de compras del usuario.
     if (p === '/api/tienda/compras' && req.method === 'GET') {
-      const r = await sb(`/rest/v1/compras?usuario=eq.${encodeURIComponent(user.id)}&select=mascota,estado,importe_centimos,moneda,creado,confirmado&order=creado.desc`, { token: user.token });
+      const r = await sb(`/rest/v1/compras?usuario=eq.${encodeURIComponent(user.id)}&select=*&order=creado.desc`, { token: user.token });
       if (!r.ok) return fail(res, 'supabase', 'No se ha podido leer tu historial de compras.', 502);
-      return json(res, 200, { ok: true, compras: r.data || [] });
+      return json(res, 200, { ok: true, compras: (r.data || []).map(x => ({ mascota: x.mascota, accesorio: x.accesorio || null, estado: x.estado, importe_centimos: x.importe_centimos, moneda: x.moneda, creado: x.creado, confirmado: x.confirmado })) });
     }
 
     if (!PAGOS) return fail(res, 'pagos-no-configurados', 'Los pagos todavía no están activados en Canelita. No se te ha cobrado nada.', 503);
@@ -616,8 +624,27 @@ async function api(req, res, url) {
     if (p === '/api/tienda/comprar' && req.method === 'POST') {
       if (limited(req, 'comprar:' + user.id, 6)) return fail(res, 'limite', 'Demasiados intentos seguidos. Espera un minuto.', 429);
       const b = await readJson(req);
-      const id = cleanMascota(b?.mascota);
       const cuenta = await cuentaDe(user);
+      const acc = cleanAccesorio(b?.accesorio);
+      if (b?.accesorio !== undefined) {                              // un accesorio del probador
+        if (!acc) return fail(res, 'accesorio', 'Ese accesorio no existe.');
+        if (tieneAccesorio(cuenta, acc)) return fail(res, 'ya-lo-tienes', `Ya tienes «${ACCESORIOS[acc]}». No hace falta volver a comprarlo.`, 409);
+        const c = await sbAdmin('/rest/v1/compras', { method: 'POST', body: { usuario: user.id, accesorio: acc, proveedor: 'stripe', importe_centimos: ACC_PRECIO.centimos, moneda: ACC_PRECIO.moneda }, headers: { prefer: 'return=representation' } });
+        const compra = Array.isArray(c.data) ? c.data[0] : null;
+        if (!c.ok || !compra) return fail(res, 'supabase', c.status === 400 || c.status === 404 ? 'La tienda de accesorios todavía no está preparada en la base de datos (supabase.sql).' : 'No se ha podido preparar la compra. Inténtalo otra vez.', 502);
+        let ses;
+        try {
+          ses = await stripe.crearPago(STRIPE_KEY, { compraId: compra.id, usuarioId: user.id, email: user.email, accesorio: acc, titulo: `Accesorio: ${ACCESORIOS[acc]}`,
+            importe: ACC_PRECIO.centimos, moneda: ACC_PRECIO.moneda, volver: appUrl(req) });
+        } catch (e) {
+          await marcarCompra(compra.id, 'fallida');
+          console.error('Stripe:', e?.detalle || e?.mensaje || e);
+          return fail(res, 'pagos', e?.mensaje || 'No se ha podido abrir el pago.', 502);
+        }
+        await sbAdmin(`/rest/v1/compras?id=eq.${compra.id}`, { method: 'PATCH', body: { referencia: ses.id }, headers: { prefer: 'return=minimal' } });
+        return json(res, 200, { ok: true, url: ses.url });
+      }
+      const id = cleanMascota(b?.mascota);
       const m = cuenta.mascotas.find(x => x.id === id);
       if (!m) return fail(res, 'mascota', 'Esa mascota no existe.');
       if (m.desbloqueada) return fail(res, 'ya-la-tienes', `Ya tienes a ${m.miApodo || m.apodo}. No hace falta volver a comprarla.`, 409);
@@ -645,9 +672,9 @@ async function api(req, res, url) {
       if (!/^cs_[A-Za-z0-9_]{10,200}$/.test(id)) return fail(res, 'sesion-pago', 'Esa compra no es válida.');
       const ses = await stripe.leerPago(STRIPE_KEY, id).catch(() => null);
       if (!ses || ses.metadata?.usuario !== user.id) return fail(res, 'sesion-pago', 'No encontramos esa compra en tu cuenta.', 404);
-      if (ses.payment_status !== 'paid') return json(res, 200, { ok: true, estado: 'pendiente', mascota: ses.metadata?.mascota, cuenta: await cuentaDe(user) });
+      if (ses.payment_status !== 'paid') return json(res, 200, { ok: true, estado: 'pendiente', mascota: ses.metadata?.mascota, accesorio: ses.metadata?.accesorio, cuenta: await cuentaDe(user) });
       const resultado = await concederPago(ses);
-      return respCuenta({ estado: resultado, mascota: ses.metadata?.mascota });
+      return respCuenta({ estado: resultado, mascota: ses.metadata?.mascota, accesorio: ses.metadata?.accesorio });
     }
 
     // Restaurar compras: vuelve a mirar en Stripe las compras de esta cuenta que se quedaron sin confirmar.
@@ -741,6 +768,11 @@ async function api(req, res, url) {
       const m = cuenta.mascotas.find(x => x.id === mascota);
       if (!m) return fail(res, 'mascota', 'Esa mascota no existe.');
       if (!m.desbloqueada) return fail(res, 'mascota-bloqueada', `La mascota «${m.nombre}» todavía no está desbloqueada en tu cuenta.`, 403);
+    }
+    // Lo que lleva puesto cada mascota: solo se guardan los accesorios que la cuenta tiene (comprados, o todos si es admin o legacy).
+    if (cuidados && Object.values(cuidados).some(v => v && v.ropa && Object.values(v.ropa).some(Boolean))) {
+      const cta = await cuentaDe(user).catch(() => null);
+      for (const v of Object.values(cuidados)) if (v && v.ropa) for (const k of Object.keys(v.ropa)) if (v.ropa[k] && !tieneAccesorio(cta, cleanAccesorio(k + '_' + v.ropa[k]) || '')) v.ropa[k] = null;
     }
     if (!rangos && !fuente && !mascota && !cuidados) return fail(res, 'datos', 'No hay nada válido que guardar.');
     const row = { id: user.id, actualizado: new Date().toISOString() };

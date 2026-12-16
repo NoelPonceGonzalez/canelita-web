@@ -133,21 +133,48 @@
   @keyframes bootPulse { 50% { transform:scale(.94); } }
   @media (prefers-reduced-motion: reduce) { .boot img { animation:none; } }
   /* conectar la glucosa: opciones en tarjetas y estado de la vinculación */
-  .srcopts { display:flex; flex-direction:column; gap:8px; margin:2px 0 14px; }
-  .srcopt { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:16px; border:2px solid transparent;
-            background:var(--fill); color:var(--ink); text-align:left; font:inherit; transition:background .2s, border-color .2s, box-shadow .2s; }
-  .srcopt:active { transform:scale(.99); }
+  .srcopts { display:flex; flex-direction:column; gap:10px; margin:6px 0 4px; }
+  .srcopt { position:relative; overflow:hidden; display:flex; align-items:center; gap:14px; width:100%; padding:12px; border-radius:20px; border:1px solid #ececf0;
+            background:#fff; color:var(--ink); text-align:left; font:inherit; box-shadow:0 1px 2px rgba(20,20,40,.04), 0 6px 16px rgba(20,20,40,.045);
+            transition:transform .22s cubic-bezier(.3,1.5,.5,1), box-shadow .25s, border-color .25s, background .28s, color .28s, opacity .28s;
+            animation:srcIn .46s cubic-bezier(.2,.9,.3,1) both; }
+  .srcopt:nth-child(2) { animation-delay:.05s; } .srcopt:nth-child(3) { animation-delay:.1s; } .srcopt:nth-child(4) { animation-delay:.15s; } .srcopt:nth-child(5) { animation-delay:.2s; }
+  @keyframes srcIn { from { opacity:0; transform:translateY(14px) scale(.97); } }
+  .srcopt:active { transform:scale(.975); }
   .srcopt[hidden], .srcopts[hidden], .cta .link[hidden], #dlgSource .row button[hidden] { display:none; }
-  .srcopt .ic { width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; flex:none; box-shadow:0 1px 3px rgba(0,0,0,.07); }
-  .srcopt .ic svg { width:20px; height:20px; }
-  .srcopt .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
-  .srcopt .tx b { font-size:15px; font-weight:600; display:flex; align-items:center; gap:6px; }
-  .srcopt .tx > span { font-size:12.5px; color:var(--soft); }
+  .srcopt .ic { width:46px; height:46px; border-radius:15px; background:var(--c1,#f2f2f7); color:var(--c2,var(--ink)); display:flex; align-items:center; justify-content:center; flex:none;
+                transition:transform .4s cubic-bezier(.3,1.8,.5,1), background .28s, color .28s; }
+  .srcopt .ic svg { width:23px; height:23px; }
+  .srcopt[data-via=librelinkup] { --c1:#fff1d0; --c2:#b26a00; } .srcopt[data-via=librelink] { --c1:#e4efff; --c2:#2563c9; }
+  .srcopt[data-mode=dexcom] { --c1:#e1f6e8; --c2:#17803f; } .srcopt[data-mode=nightscout] { --c1:#efe8ff; --c2:#6a41d1; }
+  .srcopt .tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .srcopt .tx b { font-size:15.5px; font-weight:600; letter-spacing:-.01em; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .srcopt .tx > span { font-size:12.5px; line-height:1.3; color:var(--soft); transition:color .28s; }
   .srcopt .tag { font-size:10.5px; font-weight:600; padding:2px 7px; border-radius:999px; background:#e3f4ea; color:#1a7a45; }
   .srcopt .tag.on { background:#e8eefc; color:#2f55c8; }
-  .srcopt .rd { width:20px; height:20px; border-radius:50%; border:2px solid #c7c7cc; flex:none; transition:border .15s; }
-  .srcopt.on { background:#fff; border-color:var(--ink); box-shadow:0 6px 18px rgba(0,0,0,.07); }
-  .srcopt.on .rd { border:6px solid var(--ink); }
+  .srcopt .rd { width:28px; height:28px; border-radius:50%; flex:none; background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5.5l6.5 6.5L9 18.5'/%3E%3C/svg%3E") center/14px no-repeat;
+                transition:transform .3s cubic-bezier(.3,1.5,.5,1), background-color .28s; }
+  .srcopt.on { border-color:#bfe6cd; background:linear-gradient(140deg, #f1fbf5, #fff 70%); }
+  .srcopt.on .rd { background:#22a55a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4.2 4.2L18.5 7.5'/%3E%3C/svg%3E") center/14px no-repeat; }
+  .srcopt.pick { background:var(--ink); border-color:var(--ink); color:#fff; transform:scale(1.025); box-shadow:0 14px 30px rgba(0,0,0,.22); }
+  .srcopt.pick .tx > span { color:rgba(255,255,255,.7); }
+  .srcopt.pick .ic { transform:scale(1.12) rotate(-8deg); }
+  .srcopt.pick .rd { background:rgba(255,255,255,.18) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5.5l6.5 6.5L9 18.5'/%3E%3C/svg%3E") center/14px no-repeat; transform:translateX(4px); }
+  .srcopt.pick::after { content:''; position:absolute; inset:-40% 0; border-radius:50%; pointer-events:none;
+                        background:radial-gradient(circle, rgba(255,255,255,.3), transparent 62%); animation:srcRip .55s ease-out both; }
+  @keyframes srcRip { from { opacity:1; transform:scale(.15); } to { opacity:0; transform:scale(1.5); } }
+  .srcopts.picking .srcopt:not(.pick) { opacity:.3; transform:scale(.97); }
+  #dlgSource h2 { font-size:22px; letter-spacing:-.02em; }
+  #dlgSource.fwd > :not(.row) { animation:srcFwd .34s cubic-bezier(.2,.9,.3,1) both; }
+  #dlgSource.back > :not(.row) { animation:srcBack .34s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes srcFwd { from { opacity:0; transform:translateX(26px); } }
+  @keyframes srcBack { from { opacity:0; transform:translateX(-26px); } }
+  #dlgSource p.warn { padding:12px 14px; border-radius:14px; background:#fff6e5; color:#8a5a00; font-weight:500; }
+  #dlgSource.pickmode .row { margin-top:8px; }
+  #dlgSource.pickmode .err:empty { display:none; }
+  #dlgSource.pickmode .row button { background:none; color:var(--soft); padding:10px; }
+  #dlgSource.pickmode .row button:active { color:var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .srcopt, .srcopt.pick::after, #dlgSource.fwd > *, #dlgSource.back > * { animation:none !important; } }
   .linked { border-radius:20px; padding:16px; margin:0 0 6px; background:linear-gradient(140deg, #effaf3, #eef3fe); }
   .linked.bad { background:linear-gradient(140deg, #fff7e6, #fdefe6); }
   .lk-head { display:flex; align-items:center; gap:12px; }
@@ -214,6 +241,16 @@
   .coll-prog { margin:8px 0 0; width:120px; }
   .coll-back { width:auto; height:36px; padding:0 16px; border-radius:999px; font:inherit; font-size:14px; font-weight:600; transition:transform .15s, background-color .2s; }
   .coll-back:active { transform:scale(.94); background:#e4e4e8; }
+  /* cerrar: el asa de arriba (tocarla o deslizar hacia abajo desde la cabecera) */
+  .coll-grab { align-self:center; flex:none; width:72px; height:22px; margin-top:4px; padding:0; border:0; background:none; display:grid; place-items:center; cursor:grab; touch-action:none; }
+  .coll-grab i { width:40px; height:5px; border-radius:5px; background:#d4d4d9; transition:background .2s, width .2s; }
+  .coll-grab:hover i, .coll-grab:focus-visible i { background:#a9a9b0; width:48px; }
+  .coll-top { touch-action:none; padding-top:6px; }
+  .coll.drag { transition:none; }
+  .coll-wear { flex:none; width:44px; height:44px; border:0; border-radius:50%; background:var(--fill); color:var(--ink); display:grid; place-items:center; transition:transform .15s, color .2s, background-color .2s; }
+  .coll-wear svg { width:22px; height:22px; }
+  .coll-wear:active { transform:scale(.9); }
+  .coll-wear.off { color:#b9b9be; background:#f4f4f6; }
   .coll-head { display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px 24px 0; }
   .coll-head h2 { font-size:34px; }
   .coll-head.swap > * { animation:collIn .4s cubic-bezier(.2,.8,.2,1) both; }
@@ -366,27 +403,71 @@
   .avrow[hidden] { display:none; }
   .avrow select, .avrow input[type=time] { width:auto; height:38px; padding:0 10px; font-size:14px; background:var(--fill); }
   #avBody { transition:opacity .2s; }
-  .care { display:flex; align-items:center; gap:12px; width:calc(100% - 44px); max-width:400px; margin:0 auto 10px; }
+  @property --p { syntax:'<number>'; inherits:true; initial-value:0; }
+  /* cuidado (legacy): una pastilla pequeña bajo la mascota con dos anillos (energía y cariño) y el cuenco de comida */
+  .care { display:flex; align-items:center; gap:10px; width:max-content; margin:0 auto 12px; padding:6px 6px 6px 10px; border-radius:999px;
+          background:#fff; box-shadow:0 8px 26px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04); }
   .care[hidden] { display:none; }
-  .care .bars { flex:1; display:flex; flex-direction:column; gap:7px; }
-  .care .bar { display:flex; align-items:center; gap:8px; }
-  .care .bar svg { width:15px; height:15px; flex:none; }
-  .care .bar.en svg { color:#e07b39; } .care .bar.ca svg { color:#e0527f; }
-  .care .bar i { flex:1; height:8px; border-radius:8px; background:var(--fill); overflow:hidden; display:block; }
-  .care .bar i b { display:block; height:100%; width:0; border-radius:8px; transition:width .7s cubic-bezier(.2,.8,.2,1); }
-  .care .bar.en i b { background:linear-gradient(90deg, #f0a93b, #e07b39); } .care .bar.ca i b { background:linear-gradient(90deg, #f58fb0, #e0527f); }
-  .care .bar.low svg { animation:carePulse 1.5s ease-in-out infinite; }
-  @keyframes carePulse { 50% { transform:scale(1.3); opacity:.6; } }
-  .care .feed { flex:none; height:44px; padding:0 15px; border:0; border-radius:14px; background:var(--ink); color:#fff; font:inherit; font-size:14px; font-weight:600; display:flex; align-items:center; gap:7px;
-                box-shadow:0 6px 16px rgba(0,0,0,.14); transition:transform .15s, opacity .2s; }
-  .care .feed svg { width:18px; height:18px; }
-  .care .feed:active { transform:scale(.94); }
-  .care .feed:disabled, .care .feed.wait { opacity:.4; }
+  .care .ring { --p:0; --c:#e07b39; position:relative; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; transition:--p .7s cubic-bezier(.2,.8,.2,1); }
+  .care .ring > i { position:absolute; inset:0; border-radius:50%;
+                    background:conic-gradient(var(--c) calc(var(--p) * 1%), #ececef 0); -webkit-mask:radial-gradient(circle, transparent 14px, #000 15px); mask:radial-gradient(circle, transparent 14px, #000 15px); }
+  .care .ring svg { width:16px; height:16px; color:var(--c); position:relative; }
+  .care .ring.ca { --c:#e0527f; }
+  .care .ring.low svg { animation:carePulse 1.4s ease-in-out infinite; }
+  .care-sep { width:1px; height:26px; background:var(--line); margin:0 2px; }
+  @keyframes carePulse { 50% { transform:scale(1.3); opacity:.55; } }
+  .care .feed { position:relative; width:46px; height:46px; border:0; border-radius:50%; display:grid; place-items:center; color:#fff;
+                background:linear-gradient(145deg, #f3b24a, #e07b39); box-shadow:0 6px 16px rgba(224,123,57,.38); transition:transform .15s, opacity .2s, filter .2s; }
+  .care .feed svg { width:22px; height:22px; }
+  .care .feed:active { transform:scale(.88); }
+  .care .feed.eat { animation:feedPop .55s cubic-bezier(.3,1.6,.5,1); }
+  .care .feed:disabled { filter:saturate(.6); }
+  .care .feed.wait { opacity:.38; filter:grayscale(1); }
+  @keyframes feedPop { 0% { transform:scale(.85); } 50% { transform:scale(1.14) rotate(-8deg); } 100% { transform:scale(1); } }
+  .care-plus { position:fixed; z-index:30; pointer-events:none; font-size:14px; font-weight:700; color:#e07b39; transform:translate(-50%, -50%); animation:heartUp 1s ease-out both; }
   .heart-up { position:fixed; z-index:30; pointer-events:none; font-size:24px; line-height:1; color:#e0527f; transform:translate(-50%, -50%); animation:heartUp 1.1s ease-out both; }
   @keyframes heartUp { 0% { opacity:0; transform:translate(-50%, -50%) scale(.5); } 20% { opacity:1; } 100% { opacity:0; transform:translate(-50%, -220%) scale(1.25); } }
-  .wear { display:flex; gap:10px; margin:4px 0 12px; }
-  .wear div { flex:1; border-radius:16px; background:var(--fill); padding:14px 6px; text-align:center; display:flex; flex-direction:column; gap:3px; }
-  .wear b { font-size:14px; font-weight:600; } .wear small { font-size:11.5px; color:var(--soft); }
+  /* probador: sustituye al botón y a las caritas mientras se viste a la mascota */
+  .wearp { display:none; width:100%; flex-direction:column; align-items:center; gap:12px; }
+  .coll.wearing .wearp { display:flex; animation:collIn .35s cubic-bezier(.2,.8,.2,1) both; }
+  .coll.wearing #collCta, .coll.wearing #collMsg, .coll.wearing #collRestore, .coll.wearing #collTest, .coll.wearing .coll-dock, .coll.wearing .coll-head p, .coll.wearing .coll-chip { display:none; }
+  .coll.wearing .coll-info { padding:0 0 calc(18px + env(safe-area-inset-bottom)); max-width:560px; }
+  .coll-wear.on { background:var(--ink); color:#fff; }
+  .wear-tabs { display:flex; gap:4px; padding:4px; border-radius:999px; background:var(--fill); }
+  .wear-tabs button { position:relative; border:0; background:none; height:36px; padding:0 18px; border-radius:999px; font:inherit; font-size:14px; font-weight:600; color:var(--soft); transition:background .2s, color .2s; }
+  .wear-tabs button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .wear-tabs button i { position:absolute; top:6px; right:8px; width:6px; height:6px; border-radius:50%; background:#22a55a; }
+  /* accesorios en carrusel, igual que las mascotas: el que queda en el centro es el que se pone */
+  .wear-name { display:flex; align-items:center; justify-content:center; gap:6px; min-height:24px; margin:-2px 0 -6px; font-size:18px; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
+  .wear-name.locked::before { content:''; width:16px; height:16px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238e8e93' fill-rule='evenodd'%3E%3Cpath d='M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .wear-name.swap { animation:wearName .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes wearName { from { opacity:0; transform:translateY(6px); } }
+  .wear-items { width:100%; display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; padding:12px calc(50% - 38px) 14px;
+                -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
+  .wear-items::-webkit-scrollbar { display:none; }
+  .wear-items.dragging { scroll-snap-type:none; scroll-behavior:auto; cursor:grabbing; }
+  .wear-items button { position:relative; flex:none; width:76px; height:76px; padding:0; border:0; border-radius:50%; background:var(--fill); scroll-snap-align:center; transform:scale(.8); opacity:.9;
+                       transition:transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s, box-shadow .25s, background .25s; }
+  .wear-items img, .wear-items .none { width:100%; height:100%; padding:7px; box-sizing:border-box; display:block; -webkit-user-drag:none; user-select:none; pointer-events:none; }
+  .wear-items .none { position:relative; }
+  .wear-items .none::before { content:''; position:absolute; inset:22px; border-radius:50%; border:2.5px solid #c4c4ca; background:linear-gradient(135deg, transparent 45%, #c4c4ca 45%, #c4c4ca 55%, transparent 55%); }
+  .wear-items button.sel { transform:scale(1.08); opacity:1; background:#fff; box-shadow:0 0 0 3px #fff, 0 0 0 5.5px var(--ink), 0 10px 22px rgba(0,0,0,.16); }
+  .wear-items button.locked::after { content:''; position:absolute; right:-2px; bottom:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; background:#8e8e93 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff' fill-rule='evenodd'%3E%3Cpath d='M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z'/%3E%3C/svg%3E") center/11px no-repeat; }
+  .wear-items button.worn::before { content:''; position:absolute; left:50%; bottom:-8px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:#22a55a; }
+  @media (hover:hover) and (pointer:fine) { .wear-items { cursor:grab; } }
+  @media (prefers-reduced-motion: reduce) { .wear-items button, .wear-name.swap { transition:none; animation:none; } }
+  .wear-note.err { color:#c0392b; }
+  .wear-note { min-height:17px; margin:-4px 0; font-size:12.5px; font-weight:600; color:var(--soft); text-align:center; padding:0 20px; }
+  .wear-row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; padding:0 16px; }
+  .wear-buy { height:46px; padding:0 22px; border:0; border-radius:999px; background:linear-gradient(180deg, #f7a83a, #ef8a17); color:#fff; font:inherit; font-size:15px; font-weight:700;
+              display:inline-flex; align-items:center; gap:8px; box-shadow:0 8px 20px rgba(239,138,23,.35); transition:transform .15s, opacity .2s; }
+  .wear-buy[hidden] { display:none; }
+  .wear-buy:active { transform:scale(.95); }
+  .wear-buy:disabled { opacity:.6; }
+  .wear-buy svg { width:17px; height:17px; }
+  .wear-buy:not([hidden]) + .wear-done { background:var(--fill); color:var(--ink); box-shadow:none; padding:0 24px; }
+  .wear-done { height:46px; padding:0 34px; border:0; border-radius:999px; background:var(--ink); color:#fff; font:inherit; font-size:15px; font-weight:600; box-shadow:0 8px 20px rgba(0,0,0,.16); transition:transform .15s; }
+  .wear-done:active { transform:scale(.95); }
   .coll-edit[hidden] { display:none; }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -423,11 +504,10 @@
   <div class="zzz" id="zzz" hidden><span>z</span><span>z</span><span>z</span></div>
 </main>
 <div class="care" id="care" hidden>
-  <div class="bars">
-    <div class="bar en" id="barEn" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2.5 5 13.5h5.5l-1 8 8.5-11h-5.5z"/></svg><i><b id="careEn"></b></i></div>
-    <div class="bar ca" id="barCa" role="img"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 4.5 6.3 4.5c2 0 3.6 1 5.7 3.2 2.1-2.2 3.7-3.2 5.7-3.2 3.7 0 5.4 3.9 3.9 7.3C19.5 16.4 12 21 12 21z"/></svg><i><b id="careCa"></b></i></div>
-  </div>
-  <button type="button" class="feed" id="careFeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12.5a8.5 8.5 0 1 1-9-9 3.5 3.5 0 0 0 4 4.5 3.5 3.5 0 0 0 5 4.5z"/><path d="M9 10h.01M8.5 15h.01M13.5 16h.01M13 11.5h.01"/></svg>Dar de comer</button>
+  <div class="ring en" id="barEn" role="img"><i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2.5 5 13.5h5.5l-1 8 8.5-11h-5.5z"/></svg></div>
+  <div class="ring ca" id="barCa" role="img"><i></i><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 4.5 6.3 4.5c2 0 3.6 1 5.7 3.2 2.1-2.2 3.7-3.2 5.7-3.2 3.7 0 5.4 3.9 3.9 7.3C19.5 16.4 12 21 12 21z"/></svg></div>
+  <span class="care-sep" aria-hidden="true"></span>
+  <button type="button" class="feed" id="careFeed" aria-label="Dar de comer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M7.5 9.5c.5-1.6 2-2.6 3.6-2.4M12.5 7.2c1-1.6 3.2-2 4.7-.9"/></svg></button>
 </div>
 <div class="captions">
   <div class="bubble" id="bubble"></div>
@@ -445,13 +525,14 @@
 
 
 <section class="coll" id="coll" hidden aria-label="Colección de mascotas">
-  <header class="coll-top">
+  <button type="button" class="coll-grab" id="collBack" aria-label="Cerrar la colección" title="Desliza hacia abajo para cerrar"><i></i></button>
+  <header class="coll-top" id="collTop">
     <div class="coll-title"><b>Tu colección</b><span id="collCount"></span><div class="coll-prog" aria-hidden="true"><i id="collBar"></i></div></div>
-    <button type="button" class="coll-back" id="collBack" aria-label="Cerrar la colección">Listo</button>
+    <button type="button" class="coll-wear" id="collWear" aria-label="Vestir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5V8.6a2.3 2.3 0 1 0-2.3-2.3"/><path d="M12 9.5 3.6 15.6a1.3 1.3 0 0 0 .8 2.4h15.2a1.3 1.3 0 0 0 .8-2.4z"/></svg></button>
   </header>
   <div class="coll-head" id="collHead">
     <span class="coll-chip" id="collChip"></span>
-    <div class="coll-name"><h2 id="collName"></h2><button type="button" class="coll-edit" id="collEdit" aria-label="Cambiar el apodo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button type="button" class="coll-edit" id="collWear" aria-label="Vestir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.5V8.6a2.3 2.3 0 1 0-2.3-2.3"/><path d="M12 9.5 3.6 15.6a1.3 1.3 0 0 0 .8 2.4h15.2a1.3 1.3 0 0 0 .8-2.4z"/></svg></button></div>
+    <div class="coll-name"><h2 id="collName"></h2><button type="button" class="coll-edit" id="collEdit" aria-label="Cambiar el apodo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></div>
     <p id="collDesc"></p>
   </div>
   <div class="coll-stage" id="collStage">
@@ -464,6 +545,16 @@
     <div class="coll-msg" id="collMsg" role="status"></div>
     <button type="button" class="coll-restore" id="collRestore" hidden>Restaurar compras</button>
     <button type="button" class="coll-test" id="collTest" hidden></button>
+    <div class="wearp" id="wearPanel">
+      <div class="wear-tabs" id="wearTabs" role="tablist" aria-label="Qué vestir"></div>
+      <div class="wear-name" id="wearName" aria-live="polite"></div>
+      <div class="wear-items" id="wearItems" role="listbox" aria-label="Accesorios"></div>
+      <div class="wear-note" id="wearNote" role="status"></div>
+      <div class="wear-row">
+        <button type="button" class="wear-buy" id="wearBuy" hidden></button>
+        <button type="button" class="wear-done" id="wearDone">Hecho</button>
+      </div>
+    </div>
   </div>
   <nav class="coll-dock" aria-label="Mascotas">
     <div class="dock-track" id="dockTrack" role="listbox" aria-label="Mascotas"></div>
@@ -503,14 +594,6 @@
   <div class="avrow" id="avSilRow"><span>De</span><input type="time" id="avDesde"><span>a</span><input type="time" id="avHasta"></div>
   </div>
   <div class="row"><button type="button" id="avTest">Probar aviso</button><button class="go" data-close>Listo</button></div>
-</dialog>
-
-<dialog id="dlgVestir">
-  <h2 tabindex="-1" autofocus style="outline:none" id="vestirTitle">Vestir</h2>
-  <p>Aquí podrás ponerle sombreros, gafas y collares. Cada mascota guarda su propio conjunto, aunque cambies a otra.</p>
-  <div class="wear" id="wearSlots"></div>
-  <p>Los accesorios llegarán pronto.</p>
-  <div class="row"><button class="go" data-close>Listo</button></div>
 </dialog>
 
 <dialog id="dlgSource">
@@ -880,10 +963,19 @@ const linkVia = l => l.metodo || (l.proveedor === 'dexcom' ? 'share' : 'librelin
 for (const b of $('srcOpts').children) b.onclick = () => {
   $('srcMode').value = b.dataset.mode; if (b.dataset.via) srcVia = b.dataset.via;
   relinking = false; $('srcErr').textContent = '';
-  if (b.dataset.mode === 'demo') return $('srcSave').onclick();          // la demo no pide nada: se pone y listo
-  srcStep = 'form'; showSourceFields();
-  const first = [$('srcUser'), $('nsUrl')].find(i => i.offsetParent); if (first) setTimeout(() => first.focus(), 50);
+  if ($('srcOpts').classList.contains('picking')) return;
+  const go = () => {
+    $('srcOpts').classList.remove('picking'); b.classList.remove('pick');
+    if (b.dataset.mode === 'demo') return $('srcSave').onclick();        // la demo no pide nada: se pone y listo
+    srcStep = 'form'; srcSlide('fwd'); showSourceFields();
+    const first = [$('srcUser'), $('nsUrl')].find(i => i.offsetParent); if (first) setTimeout(() => first.focus(), 60);
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  b.classList.add('pick'); $('srcOpts').classList.add('picking');   // la elegida se enciende y las demás se apagan un instante antes de pasar
+  try { navigator.vibrate && navigator.vibrate(8); } catch {}
+  setTimeout(go, 330);
 };
+function srcSlide(dir) { const d = $('dlgSource'); d.classList.remove('fwd', 'back'); void d.offsetWidth; d.classList.add(dir); }
 function agoText(t) {
   const mins = Math.round((Date.now() - t) / 60000);
   return mins < 1 ? 'ahora mismo' : mins < 60 ? `hace ${mins} min` : `hace ${Math.round(mins / 60)} h`;
@@ -908,7 +1000,7 @@ function showSourceFields() {
   else if (sensor && via === 'librelink') help = 'Usa la cuenta de la app FreeStyle Libre (LibreLink) de quien lleva el sensor. La contraseña se guarda solo en este dispositivo.';
   $('srcHelp').textContent = (srcIntro ? srcIntro + ' ' : '') + help;
   $('srcSave').textContent = acc && !linkedHere && !blocked ? 'Vincular' : 'Guardar';
-  $('srcSave').disabled = blocked; $('srcSave').style.opacity = blocked ? .35 : 1;
+  $('srcSave').disabled = blocked; $('srcSave').style.opacity = blocked ? .35 : 1; $('srcHelp').classList.toggle('warn', !!blocked && srcStep === 'form');
   if (linkedHere) {
     const bad = sensorLink.estado === 'caducada';
     $('srcLinked').classList.toggle('bad', bad);
@@ -918,14 +1010,14 @@ function showSourceFields() {
     $('lnkRelink').textContent = bad ? 'Vincular de nuevo' : 'Volver a vincular';
   }
   const pick = srcStep === 'pick';
-  $('srcOpts').hidden = !pick; $('srcSave').hidden = pick;
+  $('srcOpts').hidden = !pick; $('srcSave').hidden = pick; $('dlgSource').classList.toggle('pickmode', pick);
   $('srcTitle').textContent = pick ? 'Conecta tu glucosa' : SRC_TITLE[m === 'libre' ? srcVia : m] || 'Conecta tu glucosa';
   $('srcLeft').textContent = !pick ? 'Atrás' : srcConnected() ? 'Cerrar' : 'Omitir';
   if (pick) {
     $('srcLinked').hidden = true; $('srcSensor').hidden = true; $('srcNs').hidden = true;
     $('srcHelp').textContent = (srcIntro ? srcIntro + ' ' : '') + (srcConnected()
       ? 'Elige otra fuente para cambiarla, o toca la que tienes para ver su estado o cambiar de cuenta.'
-      : 'Elige de dónde viene tu glucosa. Si lo omites, no estarás conectado a ningún sensor; podrás hacerlo cuando quieras desde el botón de arriba.');
+      : 'Elige de dónde viene tu glucosa. Puedes hacerlo más tarde desde el botón «Conectar».');
   }
 }
 $('lnkRelink').onclick = () => { relinking = true; $('srcUser').value = ''; $('srcPass').value = ''; $('srcErr').textContent = ''; showSourceFields(); $('srcUser').focus(); };
@@ -942,7 +1034,7 @@ $('lnkUnlink').onclick = async () => {
 };
 $('srcMode').onchange = showSourceFields;
 $('srcLeft').onclick = () => {
-  if (srcStep === 'form') { srcStep = 'pick'; relinking = false; $('srcErr').textContent = ''; $('srcPass').value = ''; return showSourceFields(); }
+  if (srcStep === 'form') { srcStep = 'pick'; relinking = false; $('srcErr').textContent = ''; $('srcPass').value = ''; srcSlide('back'); return showSourceFields(); }
   $('dlgSource').close();                                       // omitir o cerrar: todo se queda como estaba
 };
 function openSource(intro) {
@@ -952,6 +1044,7 @@ function openSource(intro) {
   srcVia = accountMode() && sensorLink && sensorLink.vinculado && sensorLink.proveedor === 'libre' ? linkVia(sensorLink) : (source.via || 'librelinkup');
   $('nsUrl').value = source.url; $('nsToken').value = source.token;
   $('srcUser').value = accountMode() ? '' : source.user; $('srcPass').value = accountMode() ? '' : source.pass; $('srcErr').textContent = '';
+  $('dlgSource').classList.remove('fwd', 'back'); $('srcOpts').classList.remove('picking');
   showSourceFields(); $('dlgSource').showModal();
   if (accountMode()) loadSensorLink().then(() => {
     if (!$('dlgSource').open || relinking) return;
@@ -1100,7 +1193,7 @@ async function pullProfile() {
   if (r.email || r.usuario) { auth.email = r.email || auth.email; auth.usuario = r.usuario || auth.usuario || ''; saveAuth(auth); paintAccount(); }
   const p = r.perfil;
   if (!p) { pushProfile({ mascota: mascotId }); return migrateSensor(legacy); }   // cuenta nueva: se sube lo de este dispositivo (y su mascota)
-  if (extrasOn && p.cuidados) careMerge(p.cuidados);
+  if (extrasOn && p.cuidados) { careMerge(p.cuidados); dress(wearMain, mascotId); }
   if (p.mascota) applyAccountPet(p.mascota);
   else savePet(mascotId);                                       // aún no había elegido: se guarda la de este dispositivo (león si no hay)
   if (p.rangos) { ranges = { ...DEFAULT_RANGES, ...p.rangos }; store.set('canelitaRanges', ranges); }
@@ -1378,11 +1471,11 @@ window.addEventListener('hashchange', () => { if (!authOn) return; const link = 
    clip suena según la glucosa, se encadenan los cambios de postura y se añaden el parpadeo, la sombra, las estrellas
    del mareo y las «z». Para añadir otra mascota basta con su archivo, su carita y una línea en MASCOTS. */
 // «?v=N» en cada archivo: los modelos se guardan un día en el navegador; al cambiar un .glb hay que subir su número para que se vuelva a descargar.
-const MASCOTS = {                                  // lid: giro del hueso del párpado para cerrar del todo · head: hueso de la cabeza
-  leon:      { label: 'León',        file: 'assets/leon_canelita.glb?v=3',      lid: 2.23, head: 'head_02' },
-  chihuahua: { label: 'Chihuahua',   file: 'assets/chihuahua_canelita.glb?v=3', lid: 1.36, head: 'head_03' },
-  negro:     { label: 'Perro negro', short: 'Negro', file: 'assets/negro_canelita.glb?v=3', lid: 1.18, head: 'head_02' },
-  pinguino:  { label: 'Pingüino',    file: 'assets/pinguino_canelita.glb?v=4',  lid: 0.82, head: 'head_02' },
+const MASCOTS = {                                  // lid: giro del párpado para cerrar del todo · calm: parte de ese giro que sus animaciones usan de «relajado» · head: hueso de la cabeza
+  leon:      { label: 'León',        file: 'assets/leon_canelita.glb?v=3',      lid: 2.23, calm: 0.43, head: 'head_02' },
+  chihuahua: { label: 'Chihuahua',   file: 'assets/chihuahua_canelita.glb?v=3', lid: 1.36, calm: 0.28, head: 'head_03' },
+  negro:     { label: 'Perro negro', short: 'Negro', file: 'assets/negro_canelita.glb?v=3', lid: 1.18, calm: 0.28, head: 'head_02' },
+  pinguino:  { label: 'Pingüino',    file: 'assets/pinguino_canelita.glb?v=4',  lid: 0.82, calm: 0.25, head: 'head_02' },
 };
 // Nombre propio y personalidad de cada una (la cuenta los trae del catálogo «mascotas»; esto es por si no hay servidor).
 const PET_INFO = {
@@ -1457,6 +1550,7 @@ function loadMascot(id) {
     for (const c of gltf.animations) clips[c.name] = c;
     lids = [bone.lidL, bone.lidR].filter(Boolean);                 // un hueso por párpado; en reposo está abierto
     lidRest = lids.map(b => b.quaternion.clone());
+    if (extrasOn) { wearMain = wearAnchors(model); dress(wearMain, id); }
     loaded = true;
   });
 }
@@ -1469,7 +1563,7 @@ const isLegacy = () => !!(accountMode() && cuenta && cuenta.rol === 'legacy');
 const testLocked = id => isLegacy() && pruebaBloq.includes(id) && id !== mascotId;
 async function loadCuenta() {
   const r = await authed('api/cuenta').catch(() => null);
-  if (r && r.ok) cuenta = { rol: r.rol, plan: r.plan, permisos: r.permisos, mascotas: r.mascotas };
+  if (r && r.ok) cuenta = { rol: r.rol, plan: r.plan, permisos: r.permisos, mascotas: r.mascotas, accesorios: r.accesorios };
   paintRole(); petButtons(mascotId, !loaded);
   return cuenta;
 }
@@ -1524,12 +1618,29 @@ function openCollection() {
 }
 function closeCollection(fromHistory) {
   if (!collOpen) return;
-  collOpen = false; pv.run = false; $('coll').classList.remove('show');
+  collOpen = false; pv.run = false; $('coll').classList.remove('show'); if (extrasOn) wearMode(false);
   setTimeout(() => { if (!collOpen) $('coll').hidden = true; }, 320);
   if (!fromHistory) { try { if (history.state && history.state.coleccion) history.back(); } catch {} }
   $('btnPet').focus();
 }
-$('collBack').onclick = () => closeCollection();
+$('collBack').onclick = () => { if (!collGrabMoved) closeCollection(); };
+// Deslizar hacia abajo desde el asa o la cabecera: la colección sigue al dedo y, pasado un poco, se cierra.
+let collGrabMoved = false;
+{
+  let start = null;
+  const coll = $('coll');
+  const down = e => { if (e.button > 0 || e.target.closest('#collWear')) return; start = { y: e.clientY, t: performance.now() }; collGrabMoved = false; coll.classList.add('drag'); try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} };
+  const move = e => { if (!start) return; const dy = Math.max(0, e.clientY - start.y); if (dy > 6) collGrabMoved = true; coll.style.transform = `translateY(${dy}px)`; coll.style.opacity = String(1 - Math.min(0.5, dy / 600)); };
+  const up = e => {
+    if (!start) return;
+    const dy = e.clientY - start.y, fast = dy > 40 && dy / (performance.now() - start.t) > 0.6;
+    start = null; coll.classList.remove('drag'); coll.style.opacity = '';
+    if (dy > 110 || fast) { coll.style.transform = ''; closeCollection(); }
+    else coll.style.transform = '';
+    setTimeout(() => { collGrabMoved = false; }, 0);
+  };
+  for (const el of [$('collBack'), $('collTop')]) { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+}
 window.addEventListener('popstate', () => { if (collOpen) closeCollection(true); });
 document.addEventListener('keydown', e => { if (collOpen && e.key === 'Escape' && !document.querySelector('dialog[open]')) closeCollection(); });
 function setCategory(cat) {
@@ -1571,7 +1682,8 @@ function paintInfo() {
   const d = petData(collSel), active = collSel === mascotId, chip = $('collChip'), cta = $('collCta');
   $('collName').textContent = d.apodo;
   $('collDesc').textContent = (d.propio ? `${d.original} · ` : '') + `${d.especie} · ${d.personalidad}`;
-  $('collEdit').hidden = !(d.desbloqueada && accountMode()); $('collWear').hidden = !d.desbloqueada;
+  $('collEdit').hidden = !(d.desbloqueada && accountMode()); $('collWear').classList.toggle('off', !d.desbloqueada);
+  $('collWear').setAttribute('aria-label', d.desbloqueada ? 'Vestir' : 'Vestir (desbloquéala primero)');
   $('collRestore').hidden = !(accountMode() && pagosOn);
   { const t = $('collTest'), tl = testLocked(collSel); t.hidden = !(isLegacy() && (tl || !active)); t.textContent = tl ? 'Prueba · desbloquear sin pagar' : 'Prueba · bloquear esta mascota'; }
   chip.className = 'coll-chip ' + (active ? 'active' : d.desbloqueada ? 'own' : 'locked');
@@ -1643,7 +1755,7 @@ $('collRestore').onclick = async () => {
   setCuenta(r.cuenta); paintCollection(true);
   collMsg(r.restauradas ? `Listo: ${r.restauradas === 1 ? 'se ha recuperado 1 mascota' : `se han recuperado ${r.restauradas} mascotas`}.` : 'Tus compras ya están todas al día.');
 };
-function setCuenta(c) { if (c) { cuenta = { rol: c.rol, plan: c.plan, permisos: c.permisos, mascotas: c.mascotas }; paintRole(); } }
+function setCuenta(c) { if (c) { cuenta = { rol: c.rol, plan: c.plan, permisos: c.permisos, mascotas: c.mascotas, accesorios: c.accesorios }; paintRole(); } }
 // Vuelta desde la página de pago de Stripe: #compra=ok&sesion=cs_… o #compra=cancelada
 let purchaseChecked = false;
 async function handlePurchaseReturn() {
@@ -1662,6 +1774,7 @@ async function handlePurchaseReturn() {
   }
   if (!r || !r.ok) return collMsg((r && r.mensaje) || 'No hemos podido confirmar el pago todavía. Pulsa «Restaurar compras» en un momento.', true);
   setCuenta(r.cuenta);
+  if (r.accesorio) return wearBought(r);
   const id = MASCOTS[r.mascota] ? r.mascota : collSel;
   collCat = 'all'; paintCollection(true); selectInCollection(id);
   if (r.estado === 'concedida' || r.estado === 'ya') {
@@ -1769,7 +1882,7 @@ function loadPreview(id, greet) {
     $('collLoading').hidden = true;
     if (pv.id) pv.group.remove(pv.cache[pv.id].gltf.scene);
     const entry = pv.cache[id];
-    pv.id = id; pv.group.add(entry.gltf.scene);
+    pv.id = id; pv.group.add(entry.gltf.scene); if (extrasOn) { wearTry = {}; dress(entry.wear, id); }
     pv.mixer = entry.mixer; pv.mixer.stopAllAction();
     pv.idle = pv.mixer.clipAction(entry.clips.canelita_sentado || entry.gltf.animations[0]);
     pv.idle.reset().setLoop(THREE.LoopRepeat).play();
@@ -1783,7 +1896,8 @@ function loadPreview(id, greet) {
     gltf.scene.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
     const pts = [];                                             // puntos del cuerpo para centrarla y apoyarla (como la sombra de la pantalla principal)
     gltf.scene.traverse(o => { if (o.isSkinnedMesh && o.material.name !== 'Parpado') { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 17) pts.push({ mesh: o, i }); } });
-    pv.cache[id] = { gltf, clips, pts, mixer: new THREE.AnimationMixer(gltf.scene) };
+    const pl = []; gltf.scene.traverse(o => { if (o.isBone && (o.name === 'lidL' || o.name === 'lidR')) pl.push({ b: o, rest: o.quaternion.clone(), was: null }); });
+    pv.cache[id] = { gltf, clips, pts, lids: pl, mixer: new THREE.AnimationMixer(gltf.scene), wear: extrasOn ? wearAnchors(gltf.scene) : null };
     show();
   }, undefined, () => { if (seq === pv.seq) { $('collLoading').hidden = true; collMsg('No se ha podido cargar esta mascota. Revisa la conexión.', true); } });
 }
@@ -1818,10 +1932,14 @@ function pvFrame(ms) {
   requestAnimationFrame(pvFrame);
   const dt = Math.min(0.05, (ms - pv.last) / 1000); pv.last = ms; pv.t += dt;
   pvResize();
+  const pl = pv.id && pv.cache[pv.id] ? pv.cache[pv.id].lids : [];
+  for (const l of pl) if (l.was) { l.b.quaternion.copy(l.was); l.was = null; }      // el reproductor solo reescribe lo que cambia
   if (pv.mixer) pv.mixer.update(dt);
+  for (const l of pl) lidFix(l.b, l.rest, MASCOTS[pv.id].lid, MASCOTS[pv.id].calm, b => { l.was = b.quaternion.clone(); });
   pv.enter = Math.min(1, pv.enter + dt / 0.45);
   const e = 1 - Math.pow(1 - pv.enter, 3), back = 1 + 0.06 * Math.sin(Math.PI * pv.enter);   // entra con un pequeño rebote
-  pv.group.scale.setScalar(K * (0.86 + 0.14 * e) * back);
+  pv.wk = (pv.wk || 1) + (($('coll').classList.contains('wearing') ? 0.8 : 1) - (pv.wk || 1)) * Math.min(1, dt * 8);   // en el probador, más pequeña: sitio para los sombreros altos
+  pv.group.scale.setScalar(K * (0.86 + 0.14 * e) * back * pv.wk);
   pvPlace(dt);
   const sway = pv.drag ? 0 : Math.sin(pv.t * 0.6) * 0.07;
   pv.rot += (pv.rotTarget + sway - pv.rot) * Math.min(1, dt * 6);
@@ -1975,6 +2093,16 @@ const _a = V(0, 0, 0), _b = V(0, 0, 0), _v = V(0, 0, 0), _q = new THREE.Quaterni
 // se deshace al empezar el fotograma siguiente; si no, se quedaría puesto.
 const touched = new Map();
 const keep = b => { if (!touched.has(b)) touched.set(b, b.quaternion.clone()); };
+// Ojos despiertos: las animaciones dejan el párpado «relajado» a un cuarto de su recorrido y, de frente, parecía cara de
+// sueño. Aquí se reescala el giro del párpado: lo relajado queda casi abierto y lo cerrado sigue cerrando del todo.
+const LID_AWAKE = 0.04;
+function lidFix(g, rest, closed, LID_CALM, save) {
+  _q.copy(rest).invert().multiply(g.quaternion);
+  let ang = 2 * Math.atan2(_q.y, _q.w); if (ang < -0.5) ang += TAU;
+  const x = ang / closed; if (x < 0.004 || x >= 1) return;
+  const y = x <= LID_CALM ? x * LID_AWAKE / LID_CALM : LID_AWAKE + (x - LID_CALM) * (1 - LID_AWAKE) / (1 - LID_CALM);
+  save(g); g.quaternion.copy(rest).multiply(_r.setFromAxisAngle(AY, y * closed));
+}
 let starsK = 0, lastFrame = 0, lastT = 0;
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
@@ -2026,6 +2154,7 @@ function tick(ms) {
   touched.clear();
   mixer.update(reduceMotion ? 0 : dt);
 
+  lids.forEach((g, i) => lidFix(g, lidRest[i], LID_CLOSED, MASCOTS[mascotId].calm, keep));
   // 2) parpadeo: los clips ya mueven los párpados (dormido, bostezo, mareo…); el parpadeo solo los cierra más, nunca los abre
   if (T > blinkAt) { blinkEnd = T + 0.17; blinkAt = T + 2.5 + Math.random() * 3.5; }
   const lidWant = T < blinkEnd && !reduceMotion ? 1 : 0;
@@ -2295,7 +2424,7 @@ function careMerge(remote) {                          // al entrar: de cada masc
   if (remote._activa && !care._activa) care._activa = remote._activa;
   store.set('canelitaCuidados', care); careTick();
 }
-function careReset() { care = {}; store.set('canelitaCuidados', care); $('care').hidden = true; }
+function careReset() { care = {}; store.set('canelitaCuidados', care); $('care').hidden = true; dress(wearMain, mascotId); }
 function careTick() {
   if (!careOn() || !loaded) { $('care').hidden = true; return; }
   const s = petCare(mascotId), now = Date.now();
@@ -2309,7 +2438,7 @@ function paintCare() {
   if (!careOn()) { $('care').hidden = true; return; }
   const s = petCare(mascotId), bad = outOfRange();
   $('care').hidden = false;
-  $('careEn').style.width = s.e + '%'; $('careCa').style.width = s.c + '%';
+  $('barEn').style.setProperty('--p', s.e.toFixed(1)); $('barCa').style.setProperty('--p', s.c.toFixed(1));
   $('barEn').classList.toggle('low', s.e < 30 && !bad); $('barCa').classList.toggle('low', s.c < 30 && !bad);
   $('barEn').setAttribute('aria-label', `Energía: ${Math.round(s.e)} de 100`); $('barCa').setAttribute('aria-label', `Cariño: ${Math.round(s.c)} de 100`);
   $('careFeed').classList.toggle('wait', bad);
@@ -2328,6 +2457,9 @@ $('careFeed').onclick = () => {
   if (s.e >= CARE_FULL) { playOneShot('sacudirse'); say('¡Ya no puedo más! Estoy a tope.'); sound('lleno'); buzz(30); return; }
   s.e = Math.min(100, s.e + CARE_FEED); s.t = Date.now();
   playOneShot('olfatear'); say(s.e >= CARE_FULL ? '¡Qué rico! Ya estoy a tope.' : '¡Ñam, ñam!'); sound('comer'); buzz([20, 60, 20]);
+  b.classList.remove('eat'); void b.offsetWidth; b.classList.add('eat');
+  { const r = $('barEn').getBoundingClientRect(), t = document.createElement('span'); t.className = 'care-plus'; t.textContent = '+' + CARE_FEED;
+    t.style.left = r.left + r.width / 2 + 'px'; t.style.top = r.top - 6 + 'px'; document.body.append(t); setTimeout(() => t.remove(), 1100); }
   paintCare(); saveCare(true);
 };
 function hearts(x, y) {
@@ -2349,16 +2481,200 @@ function onPetTap(e) {                                 // tocar a la mascota: su
 }
 setInterval(careTick, 60000);
 
-/* ---------- vestir: de momento solo el sitio. Cada mascota guarda su conjunto (care[id].ropa) aunque se cambie a otra ----------
-   Los modelos ya traen los huesos donde irán las cosas: ancla_cabeza (sombreros), ancla_cara (gafas) y ancla_cuello (collares). */
-const WEAR_SLOTS = [['cabeza', 'Cabeza', 'Sombreros y lazos'], ['cara', 'Cara', 'Gafas'], ['cuello', 'Cuello', 'Collares']];
-function openWear(id) {
-  const d = petData(id), r = petCare(id).ropa;
-  $('vestirTitle').textContent = `Vestir a ${d.apodo}`;
-  $('wearSlots').innerHTML = WEAR_SLOTS.map(([k, t, s]) => `<div><b>${t}</b><small>${r[k] ? r[k] : 'Nada puesto'}</small><small>${s}</small></div>`).join('');
-  $('dlgVestir').showModal();
+/* ---------- vestir: accesorios de cabeza, cara y cuello ----------
+   Los modelos de los accesorios (assets/accesorios/accesorios.glb, hechos en Blender: blender/accesorios/accesorios.py) vienen
+   en medidas «unidad» y aquí se escalan y colocan en cada mascota, colgados de sus huesos ancla_cabeza, ancla_cara y
+   ancla_cuello: así siguen a la cabeza y al cuello en todas las animaciones. Cada mascota guarda su conjunto en
+   care[id].ropa (dispositivo y cuenta), aunque se cambie a otra. Para añadir un accesorio: modelarlo en accesorios.py con el
+   nombre <sitio>_<id>, exportar, copiar el .glb y su miniatura y añadir una línea en WEAR. */
+const WEAR = {
+  cabeza: [['copa', 'Chistera'], ['corona', 'Corona'], ['helice', 'Hélice'], ['fiesta', 'De fiesta'], ['gorra', 'Gorra'], ['lana', 'Gorro'], ['lazo', 'Lazo'], ['flor', 'Flor'],
+           ['vaquero', 'Vaquero'], ['mago', 'Mago'], ['chef', 'Chef'], ['santa', 'Navidad'], ['vikingo', 'Vikingo'], ['pirata', 'Pirata'], ['unicornio', 'Unicornio'],
+           ['rana', 'Rana'], ['seta', 'Seta'], ['conejo', 'Conejo'], ['gato', 'Gato'], ['reno', 'Reno'], ['tiara', 'Tiara'], ['aureola', 'Aureola'], ['boina', 'Boina'],
+           ['paja', 'De paja'], ['marinero', 'Marinero'], ['birrete', 'Birrete'], ['obra', 'Casco']],
+  cara:   [['redondas', 'Redondas'], ['sol', 'De sol'], ['rosas', 'Rosas'], ['estrella', 'Estrellas'], ['corazon', 'Corazón'], ['aviador', 'Aviador'], ['tresd', '3D'],
+           ['pixel', 'Píxel'], ['esqui', 'De nieve'], ['antifaz', 'Antifaz'], ['monoculo', 'Monóculo'], ['parche', 'Parche']],
+  cuello: [['collar', 'Collar'], ['panuelo', 'Pañuelo'], ['pajarita', 'Pajarita'], ['cascabel', 'Cascabel'], ['bufanda', 'Bufanda'], ['corbata', 'Corbata'], ['lazo', 'Lazo'],
+           ['medalla', 'Medalla'], ['cadena', 'Cadena'], ['perlas', 'Perlas'], ['lei', 'Flores'], ['corazon', 'Corazón'], ['hueso', 'Hueso'], ['sheriff', 'Sheriff'], ['guirnalda', 'Guirnalda']],
+};
+// Quién puede ponerse un accesorio: admin y legacy, todos; los demás, los que hayan desbloqueado (0,50 € cada uno; el precio y
+// la lista de los que tiene cada cuenta los da el servidor). Los que no tienen se los pueden probar en el probador, sin guardarlos.
+// WEAR_FREE: accesorios gratis para todo el mundo (por ejemplo 'cabeza_lazo'); de momento ninguno.
+const WEAR_FREE = new Set();
+const wearOwned = k => !!(cuenta && cuenta.accesorios && (cuenta.accesorios.todos || (cuenta.accesorios.mios || []).includes(k)));
+const wearLocked = (slot, item) => !!item && accountMode() && !isAdmin() && !WEAR_FREE.has(slot + '_' + item) && !wearOwned(slot + '_' + item);
+const wearPrice = () => money((cuenta && cuenta.accesorios && cuenta.accesorios.precio) || { centimos: 50, moneda: 'EUR' });
+var wearTry = {};                                       // lo bloqueado que se está probando ahora mismo (sitio → accesorio); no se guarda
+const WEAR_TABS = [['cabeza', 'Cabeza'], ['cara', 'Cara'], ['cuello', 'Cuello']];
+// Ajuste por mascota: s = tamaño de la unidad (en el cuello, [ancho, fondo]); o = desplazamiento desde el hueso [derecha, atrás, arriba],
+// en las medidas del modelo (0,75 de alto); g = inclinación hacia delante, en radianes; R = radio de la cabeza (para lo que va a un lado).
+const WEAR_FIT = {
+  leon:      { cabeza: { s: 0.21, o: [0, 0, -0.012], R: 0.26 }, cara: { s: 0.165, o: [0, 0.03, 0.015] }, cuello: { s: [0.131, 0.125], o: [-0.005, -0.04, -0.01] } },
+  chihuahua: { cabeza: { s: 0.17, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.143, o: [0, 0.065, 0.015] }, cuello: { s: [0.16, 0.14], o: [0.016, -0.01, -0.03] } },
+  negro:     { cabeza: { s: 0.18, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.129, o: [0, 0.03, 0.015] }, cuello: { s: [0.15, 0.135], o: [-0.004, -0.025, -0.012], g: 0.35 } },
+  pinguino:  { cabeza: { s: 0.25, o: [0, 0.01, -0.05], R: 0.2 }, cara: { s: 0.145, o: [0, 0.01, 0.012] }, cuello: { s: [0.14, 0.14], o: [0, -0.04, 0], g: -0.35 } },
+};
+// Ajustes de cada accesorio, en sus propias unidades: k = tamaño; o = [derecha, atrás, arriba]; lado = grados que se desliza por la
+// cabeza hacia un lado (usa R, el radio de la cabeza de cada mascota en WEAR_FIT); g = inclinación hacia delante y giro = vuelta
+// sobre sí mismo, en grados. Dentro de «pet» van los ajustes que solo valen para una mascota.
+const WEAR_ITEM = {
+  cabeza_lazo:   { lado: 42, k: 0.85, pet: { pinguino: { lado: 45, k: 0.7, o: [0, 0, -0.1] } } },
+  cabeza_flor:   { lado: -45, o: [-0.3, -0.25, -0.16], k: 1.1, pet: { pinguino: { lado: -38, k: 0.85, o: [-0.3, -0.2, -0.22] } } },
+  cabeza_corona: { lado: -12 },
+  cabeza_fiesta: { lado: 14 },
+};
+let wearLib = null;
+function wearLoad() {                                  // los modelos se cargan una sola vez, la primera vez que hacen falta
+  return wearLib || (wearLib = new Promise(res => new GLTFLoader().load('assets/accesorios/accesorios.glb?v=3', g => {
+    const lib = {}; g.scene.updateWorldMatrix(true, true);
+    g.scene.traverse(o => { if (/^(cabeza|cara|cuello)_/.test(o.name)) lib[o.name] = o; });
+    res(lib);
+  }, undefined, () => { wearLib = null; res({}); })));
 }
-$('collWear').onclick = () => { if (collSel) openWear(collSel); };
+// Los huesos de anclaje de un modelo recién cargado (todavía en reposo) y el giro que deja el accesorio derecho en cada uno.
+function wearAnchors(root) {
+  root.updateWorldMatrix(true, true);
+  const out = {}, qb = new THREE.Quaternion(), qa = new THREE.Quaternion();
+  for (const slot of Object.keys(WEAR)) {
+    const b = root.getObjectByName('ancla_' + slot); if (!b) continue;
+    let top = b; while (top.parent && top.parent.isBone) top = top.parent;
+    b.getWorldQuaternion(qb); (top.parent || root).getWorldQuaternion(qa);
+    out[slot] = { bone: b, fix: qb.clone().invert().multiply(qa), obj: null };
+  }
+  return out;
+}
+async function dress(anchors, id, only, over) {
+  if (!anchors) return;
+  const ropa = petCare(id).ropa, fit = WEAR_FIT[id] || WEAR_FIT.leon, lib = await wearLoad();
+  for (const slot of Object.keys(WEAR)) {
+    const a = anchors[slot]; if (!a || (only && only !== slot)) continue;
+    if (a.obj) { a.bone.remove(a.obj); a.obj = null; }
+    const item = over && slot in over ? over[slot] : petCare(id).ropa[slot], src = item && lib[slot + '_' + item]; if (!src) continue;
+    const o = src.clone(), f = fit[slot], s = f.s, i0 = WEAR_ITEM[slot + '_' + item] || {}, it = { ...i0, ...(i0.pet && i0.pet[id]) };
+    const u = Array.isArray(s) ? (s[0] + s[1]) / 2 : s, k = it.k || 1, io = it.o || [0, 0, 0], D = Math.PI / 180;
+    let ox = f.o[0] + io[0] * u, oy = f.o[1] + io[1] * u, oz = f.o[2] + io[2] * u;
+    o.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
+    o.quaternion.copy(a.fix);
+    if (it.lado && f.R) { const an = it.lado * D; ox += f.R * Math.sin(an); oz += f.R * (Math.cos(an) - 1); o.quaternion.multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), -an)); }
+    if (it.giro) o.quaternion.multiply(_q.setFromAxisAngle(_a.set(0, 1, 0), it.giro * D));
+    const g = (f.g || 0) + (it.g || 0) * D; if (g) o.quaternion.multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), g));
+    o.position.set(ox, oz, -oy).applyQuaternion(a.fix);                          // del modelo (Z arriba) a la escena (Y arriba)
+    if (Array.isArray(s)) o.scale.set(s[0] * k, u * k, s[1] * k); else o.scale.setScalar(s * k);
+    a.bone.add(o); a.obj = o;
+  }
+}
+let wearMain = null;
+function wearChanged(id, slot) {                        // se ha cambiado algo: se actualiza donde se esté viendo esa mascota
+  if (id === mascotId) dress(wearMain, id, slot);
+  if (pv.id === id && pv.cache[id]) dress(pv.cache[id].wear, id, slot);
+}
+// El probador: dentro de la colección, con la mascota delante. Pestañas por sitio y una fila de accesorios; se pone al tocarlo.
+let wearTab = 'cabeza';
+function wearMode(on) {
+  $('coll').classList.toggle('wearing', on); $('collWear').classList.toggle('on', on);
+  $('collWear').setAttribute('aria-pressed', on);
+  if (Object.keys(wearTry).length) { wearTry = {}; if (collSel && pv.cache[collSel]) dress(pv.cache[collSel].wear, collSel); }   // lo que solo se estaba probando se quita
+  if (on) { paintWear('auto'); pv.rotTarget = 0; }
+}
+let wearQuiet = 0, wearDragged = false, wearSaid = '', wearSaidErr = false, wearSaidT = 0;
+function wearSay(text, err) {                           // un mensaje en el probador (se quita solo)
+  clearTimeout(wearSaidT); wearSaid = text || ''; wearSaidErr = !!err;
+  if (text) wearSaidT = setTimeout(() => { wearSaid = ''; if ($('coll').classList.contains('wearing')) paintWear(); }, 6000);
+  if ($('coll').classList.contains('wearing')) paintWear();
+}
+// Desbloquear el accesorio que se está probando: el servidor prepara el pago con Stripe (él pone el precio) y aquí se abre su
+// página segura. Se apunta qué era y para qué mascota, para ponérselo al volver con el pago hecho.
+async function buyWear() {
+  const item = wearTry[wearTab], id = collSel; if (!item || !id) return;
+  if (!pagosOn) return wearSay('Los pagos todavía no están activados en Canelita. No se te ha cobrado nada.');
+  const b = $('wearBuy'); b.disabled = true; wearSay('Abriendo el pago seguro…');
+  store.set('canelitaCompraAcc', { pet: id, slot: wearTab, item, t: Date.now() });
+  const r = await authed('api/tienda/comprar', { method: 'POST', body: JSON.stringify({ accesorio: wearTab + '_' + item }) }).catch(() => null);
+  if (r && r.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) { location.href = r.url; return; }
+  b.disabled = false;
+  if (r && r.error === 'ya-lo-tienes') { await loadCuenta(); if (!wearLocked(wearTab, item)) { delete wearTry[wearTab]; return wearPick(item); } }
+  wearSay((r && r.mensaje) || 'No se ha podido abrir el pago. Revisa la conexión.', true);
+}
+$('wearBuy').onclick = buyWear;
+// Al volver de pagar un accesorio: se abre el probador de esa mascota y, si el pago está hecho, se lo pone.
+function wearBought(r) {
+  const p = store.get('canelitaCompraAcc', null), m = /^(cabeza|cara|cuello)_(.+)$/.exec(r.accesorio || '') || [];
+  const slot = m[1] || (p && p.slot), item = m[2] || (p && p.item), id = p && MASCOTS[p.pet] && p.slot === slot && p.item === item ? p.pet : mascotId;
+  store.set('canelitaCompraAcc', null);
+  selectInCollection(id);
+  if (!slot || !WEAR[slot] || !petData(id).desbloqueada) return collMsg(r.estado === 'concedida' || r.estado === 'ya' ? '¡Accesorio desbloqueado!' : 'No se ha podido completar la compra.');
+  wearTab = slot; wearMode(true);
+  if (r.estado === 'concedida' || r.estado === 'ya') {
+    if (!wearLocked(slot, item)) { petCare(id).ropa[slot] = item; saveCare(true); wearChanged(id, slot); }
+    celebrate(); wearSay('¡Ya es tuyo para siempre!');
+  } else if (r.estado === 'duplicada' || r.estado === 'reembolsada') wearSay('Ya tenías este accesorio: te hemos devuelto el dinero.');
+  else if (r.estado === 'pendiente') wearSay('Tu banco aún está confirmando el pago. Se desbloqueará solo en cuanto llegue.');
+  else wearSay('No se ha podido completar la compra. No se ha desbloqueado nada; si se te ha cobrado, escríbenos.', true);
+}
+function paintWear(scroll) {
+  const id = collSel, puesto = petCare(id).ropa[wearTab] || '', cur = wearTry[wearTab] || puesto, lleva = k => wearTry[k] || petCare(id).ropa[k], t = $('wearItems');
+  $('wearTabs').innerHTML = WEAR_TABS.map(([k, n]) => `<button type="button" role="tab" data-k="${k}" class="${k === wearTab ? 'on' : ''}" aria-selected="${k === wearTab}">${n}${lleva(k) ? '<i></i>' : ''}</button>`).join('');
+  const key = wearTab + (isLegacy() ? '|l' : '');
+  if (t.dataset.key !== key) {                                       // las fichas solo se rehacen al cambiar de pestaña: así el carrusel no salta
+    t.dataset.key = key; scroll = scroll || 'auto';
+    t.innerHTML = `<button type="button" role="option" data-i="" aria-label="Nada"><span class="none"></span></button>`
+      + WEAR[wearTab].map(([k, n]) => `<button type="button" role="option" data-i="${k}" class="${wearLocked(wearTab, k) ? 'locked' : ''}" aria-label="${n}${wearLocked(wearTab, k) ? ', bloqueado' : ''}"><img src="assets/accesorios/${wearTab}_${k}.png?v=3" alt="" width="76" height="76" draggable="false"></button>`).join('');
+  }
+  for (const b of t.children) { const k = b.dataset.i; b.classList.toggle('sel', k === cur); b.classList.toggle('worn', !!k && k === puesto && k !== cur); b.setAttribute('aria-selected', k === cur); }
+  const nm = $('wearName'), txt = cur ? (WEAR[wearTab].find(x => x[0] === cur) || [0, ''])[1] : 'Nada';
+  if (nm.textContent !== txt) { nm.textContent = txt; nm.classList.remove('swap'); void nm.offsetWidth; nm.classList.add('swap'); }
+  nm.classList.toggle('locked', wearLocked(wearTab, cur));
+  const lk = wearLocked(wearTab, cur), buy = $('wearBuy');
+  buy.hidden = !lk;
+  if (lk) buy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Desbloquear por ' + wearPrice();
+  $('wearNote').textContent = wearSaid || (lk ? 'Te lo estás probando: se queda puesto al desbloquearlo' : Object.keys(wearTry).length ? 'Llevas puesto algo que solo te estás probando' : '');
+  $('wearNote').classList.toggle('err', wearSaidErr && !!wearSaid);
+  if (scroll) { const b = t.querySelector('.sel'); if (b) { wearQuiet = Date.now() + 600; b.scrollIntoView({ behavior: scroll === 'auto' ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); } }
+}
+// Ponerse (o probarse) un accesorio. «alDeslizar»: lo ha elegido el carrusel al pararse, no hace falta moverlo.
+function wearPick(item, alDeslizar) {
+  if (!collSel) return;
+  const antes = wearTry[wearTab] || petCare(collSel).ropa[wearTab] || '';
+  if (item === antes) return paintWear(alDeslizar ? 0 : 'smooth');
+  if (wearLocked(wearTab, item)) {                        // bloqueado: se lo prueba aquí, sin guardarlo
+    wearTry[wearTab] = item; if (pv.cache[collSel]) dress(pv.cache[collSel].wear, collSel, wearTab, wearTry);
+    sound('toque'); buzz(10);
+  } else {
+    delete wearTry[wearTab];
+    petCare(collSel).ropa[wearTab] = item || null; saveCare(true); wearChanged(collSel, wearTab); sound(item ? 'mimo' : 'toque'); buzz(15);
+  }
+  if (item) pv.enter = 0.55;                              // un pequeño rebote al ponérselo
+  paintWear(alDeslizar ? 0 : 'smooth');
+}
+$('wearTabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === wearTab) return; wearTab = b.dataset.k; paintWear('auto'); sound('toque'); };
+$('wearItems').onclick = e => { const b = e.target.closest('button'); if (b && !wearDragged) wearPick(b.dataset.i); };
+{
+  const t = $('wearItems'); let down = null, timer = 0;
+  t.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = { x: e.clientX, left: t.scrollLeft }; wearDragged = false; });
+  window.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x;
+    if (Math.abs(dx) > 5) { wearDragged = true; t.classList.add('dragging'); }
+    if (wearDragged) t.scrollLeft = down.left - dx;
+  });
+  window.addEventListener('pointerup', () => { if (!down) return; down = null; t.classList.remove('dragging'); setTimeout(() => { wearDragged = false; }, 0); });
+  t.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  t.addEventListener('scroll', () => {                    // al parar de deslizar, el que queda en el centro es el elegido
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!$('coll').classList.contains('wearing') || t.classList.contains('dragging') || Date.now() < wearQuiet) return;
+      const mid = t.getBoundingClientRect().left + t.clientWidth / 2; let best = null, bd = 1e9;
+      for (const b of t.children) { const r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = b; } }
+      if (best) wearPick(best.dataset.i, true);
+    }, 160);
+  }, { passive: true });
+}
+$('wearDone').onclick = () => wearMode(false);
+$('collWear').onclick = () => {
+  if (!collSel) return;
+  if (!petData(collSel).desbloqueada) { collMsg(`Desbloquea a ${petData(collSel).apodo} para poder vestirla.`); buzz(20); return; }
+  wearMode(!$('coll').classList.contains('wearing'));
+};
 
 /* ---------- avisos con la app cerrada (notificaciones push) ----------
    Si el servidor las tiene configuradas (/api/config → vapid), al activar «Notificación del sistema» este dispositivo se
@@ -2405,7 +2721,7 @@ saveAj(); extrasOn = true; careTick();
 requestAnimationFrame(frame);
 // depuración: abre la página con ?debug y llama a __canelita.sim('vuelta', 2.2) para ver un instante concreto
 let simT = 0;
-window.__canelita = { alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get step() { return action && action.getClip().name; },
+window.__canelita = { WEAR_FIT, WEAR_ITEM, wearChanged, petCare, pv, alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get lidRest() { return lidRest; }, set rolPrueba(v) { if (cuenta && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cuenta.rol = v; }, get lidClosed() { return LID_CLOSED; }, get step() { return action && action.getClip().name; },
   sim(name, secs) { if (preview !== name) { preview = name; curName = null; } previewHold = true; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return name + ' · ' + (action ? action.getClip().name : '') + (queue.length ? ' (transición)' : ''); },
   run(secs) { const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return (preview ? 'a mano: ' : 'auto: ') + curName + ' · ' + (action ? action.getClip().name : ''); },
   auto(secs) { preview = null; previewHold = false; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return curName + ' · ' + (action ? action.getClip().name : ''); } };

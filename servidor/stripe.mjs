@@ -28,14 +28,14 @@ async function call(secret, method, path, body, idempotencyKey) {
 }
 
 // Página de pago de Stripe para una compra. El precio sale de nuestra base de datos, nunca del navegador.
-export function crearPago(secret, { compraId, usuarioId, email, mascota, nombre, importe, moneda, volver }) {
+export function crearPago(secret, { compraId, usuarioId, email, mascota, nombre, accesorio, titulo, importe, moneda, volver }) {
   return call(secret, 'POST', '/checkout/sessions', {
     mode: 'payment',
     client_reference_id: usuarioId,
     customer_email: email || undefined,
-    line_items: [{ quantity: 1, price_data: { currency: moneda.toLowerCase(), unit_amount: importe, product_data: { name: `Mascota ${nombre}`, description: 'Desbloqueo permanente en Canelita' } } }],
-    metadata: { compra: compraId, usuario: usuarioId, mascota },
-    payment_intent_data: { metadata: { compra: compraId, usuario: usuarioId, mascota } },
+    line_items: [{ quantity: 1, price_data: { currency: moneda.toLowerCase(), unit_amount: importe, product_data: { name: titulo || `Mascota ${nombre}`, description: 'Desbloqueo permanente en Canelita' } } }],
+    metadata: { compra: compraId, usuario: usuarioId, mascota, accesorio },
+    payment_intent_data: { metadata: { compra: compraId, usuario: usuarioId, mascota, accesorio } },
     success_url: `${volver}#compra=ok&sesion={CHECKOUT_SESSION_ID}`,
     cancel_url: `${volver}#compra=cancelada`,
     expires_at: Math.floor(Date.now() / 1000) + 60 * 60,         // la página de pago caduca en 1 hora

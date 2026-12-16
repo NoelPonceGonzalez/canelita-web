@@ -344,3 +344,69 @@ create table if not exists public.avisos_push (
 create index if not exists avisos_push_usuario on public.avisos_push (usuario);
 alter table public.avisos_push enable row level security;
 revoke all on public.avisos_push from anon, authenticated;
+
+-- ---------- Accesorios del probador (se desbloquean de uno en uno) ----------
+-- Una compra es de una mascota o de un accesorio. Admin y legacy los tienen todos (lo decide el servidor); los demás, los
+-- que haya aquí. Como con las mascotas, cada uno solo lee los suyos y solo el servidor (clave de servicio) puede concederlos.
+alter table public.compras alter column mascota drop not null;
+alter table public.compras add column if not exists accesorio text check (accesorio is null or accesorio ~ '^(cabeza|cara|cuello)_[a-z0-9]{1,30}$');
+alter table public.compras drop constraint if exists compras_una_cosa;
+alter table public.compras add constraint compras_una_cosa check ((mascota is null) <> (accesorio is null));
+create unique index if not exists compras_una_pagada_accesorio on public.compras (usuario, accesorio) where estado = 'pagada' and accesorio is not null;
+create table if not exists public.accesorios_usuario (
+  usuario   uuid not null references auth.users (id) on delete cascade,
+  accesorio text not null check (accesorio ~ '^(cabeza|cara|cuello)_[a-z0-9]{1,30}$'),
+  origen    text not null default 'compra' check (origen in ('compra', 'regalo', 'promocion', 'suscripcion')),
+  compra    uuid references public.compras (id) on delete set null,
+  creado    timestamptz not null default now(),
+  primary key (usuario, accesorio)
+);
+alter table public.accesorios_usuario enable row level security;
+drop policy if exists "accesorios propios: leer" on public.accesorios_usuario;
+create policy "accesorios propios: leer" on public.accesorios_usuario for select to authenticated using ((select auth.uid()) = usuario);
+revoke all on public.accesorios_usuario from anon, authenticated;
+grant select on public.accesorios_usuario to authenticated;
+grant select, insert, delete on public.accesorios_usuario to service_role;
+
+create or replace function public.conceder_compra(p_compra uuid, p_referencia text, p_importe int, p_moneda text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c public.compras;
+begin
+  select * into c from public.compras where id = p_compra for update;
+  if not found then return 'no-existe'; end if;
+  if c.estado = 'pagada' then return 'ya'; end if;
+  if c.estado in ('reembolsada', 'duplicada') then return c.estado; end if;
+  if p_importe <> c.importe_centimos or upper(p_moneda) <> upper(c.moneda) then
+    update public.compras set estado = 'fallida', referencia = coalesce(p_referencia, referencia) where id = c.id;
+    return 'importe';
+  end if;
+  if (c.accesorio is not null and exists (select 1 from public.accesorios_usuario a where a.usuario = c.usuario and a.accesorio = c.accesorio))
+     or (c.accesorio is null and public.puede_usar_mascota(c.usuario, c.mascota)) then
+    update public.compras set estado = 'duplicada', referencia = coalesce(p_referencia, referencia), confirmado = now() where id = c.id;
+    return 'duplicada';
+  end if;
+  update public.compras set estado = 'pagada', referencia = coalesce(p_referencia, referencia), confirmado = now() where id = c.id;
+  if c.accesorio is not null then
+    insert into public.accesorios_usuario (usuario, accesorio, origen, compra) values (c.usuario, c.accesorio, 'compra', c.id)
+      on conflict (usuario, accesorio) do nothing;
+  else
+    insert into public.mascotas_usuario (usuario, mascota, origen, compra) values (c.usuario, c.mascota, 'compra', c.id)
+      on conflict (usuario, mascota) do nothing;
+  end if;
+  return 'concedida';
+end $$;
+create or replace function public.revocar_compra(p_referencia text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c public.compras;
+begin
+  select * into c from public.compras where referencia = p_referencia for update;
+  if not found then return 'no-existe'; end if;
+  update public.compras set estado = 'reembolsada' where id = c.id;
+  delete from public.mascotas_usuario where compra = c.id;
+  delete from public.accesorios_usuario where compra = c.id;
+  return 'revocada';
+end $$;
+revoke all on function public.conceder_compra(uuid, text, int, text) from public, anon, authenticated;
+revoke all on function public.revocar_compra(text) from public, anon, authenticated;
+grant execute on function public.conceder_compra(uuid, text, int, text) to service_role;
+grant execute on function public.revocar_compra(text) to service_role;

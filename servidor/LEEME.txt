@@ -116,9 +116,4 @@ Avisos, sonidos, cuidado de la mascota y vestir (cliente/index.html, bloque «ex
 - Vestir: icono de la percha en la colección. Cada mascota guarda su ropa en cuidados[mascota].ropa (cabeza, cara, cuello).
   Los modelos traen los huesos ancla_cabeza, ancla_cara y ancla_cuello para colgar ahí los accesorios.
 
-Dirección pública: Cloudflare delante de Render
-- La app se abre en https://canelita-9wx.pages.dev. Ahí solo hay un _worker.js (carpeta Canelita\canelita-cloudflare, fuera
-  de GitHub) que pasa todo a https://canelita-dgi6.onrender.com. Se publica con Canelita\publicar-cloudflare.bat y solo hay
-  que repetirlo si cambia la dirección de Render o PROXY_SECRET. La app se actualiza subiendo a GitHub, como siempre.
-- En Render: PROXY_SECRET (la misma que en el worker) y APP_URL=https://canelita-9wx.pages.dev. En Supabase, Site URL
-  y Redirect URLs con la dirección de Cloudflare.
+Dirección pública: https://canelita-dgi6.onrender.com (cliente y servidor juntos en Render; se actualiza solo al subir a GitHub).
