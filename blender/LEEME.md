@@ -20,7 +20,7 @@ Los pasos completos, en orden, están en [docs/COMO-HACER-UNA-MASCOTA.md](../doc
   - `leon_suelo.py`: deja las patas del león apoyadas en el suelo en todas las posturas.
   - `anclas.py`: añade los huesos `ancla_cabeza`, `ancla_cara` y `ancla_cuello`, de donde cuelgan los accesorios.
   - `retexturar.py`: vuelve a aplicar la textura.
-- `accesorios/accesorios.py`: los 54 accesorios del probador, hechos por código. Exporta `accesorios.glb` y las miniaturas,
+- `accesorios/accesorios.py`: los 74 accesorios del probador, hechos por código. Lo que se mueve (hélice, pompones, colgantes, alas, luces…) va en piezas hijas: `p.hijo("gira", pivote)`; la web las anima según el tipo. Exporta `accesorios.glb` y las miniaturas,
   que se copian a `cliente/assets/accesorios/`.
 
 ## Añadir un accesorio

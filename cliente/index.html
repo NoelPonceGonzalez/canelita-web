@@ -489,6 +489,15 @@
   .wear-name { display:flex; align-items:center; justify-content:center; gap:6px; min-height:24px; margin:-2px 0 -6px; font-size:18px; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
   .wear-name.locked::before { content:''; width:16px; height:16px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238e8e93' fill-rule='evenodd'%3E%3Cpath d='M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z'/%3E%3C/svg%3E") center/contain no-repeat; }
   .wear-name.swap { animation:wearName .28s cubic-bezier(.2,.8,.2,1); }
+  /* categoría del accesorio: animado (morado) y especial (dorado); los básicos no llevan nada */
+  .wear-cat { align-self:center; margin:8px 0 -8px; padding:3px 10px 3px 8px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.01em; display:inline-flex; align-items:center; gap:5px; }
+  .wear-cat[hidden] { display:none; }
+  .wear-cat::before { content:''; width:12px; height:12px; background:currentColor; -webkit-mask:var(--ico) center/contain no-repeat; mask:var(--ico) center/contain no-repeat; }
+  .wear-cat.animado { color:#6c4cf1; background:#efeaff; --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E"); }
+  .wear-cat.especial { color:#a86a00; background:#fff3d6; --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E"); }
+  .wear-items button.cat-animado::before, .wear-items button.cat-especial::before { content:''; position:absolute; left:-2px; top:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; z-index:1; }
+  .wear-items button.cat-animado::before { background:#7b5cff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E") center/10px no-repeat; }
+  .wear-items button.cat-especial::before { background:linear-gradient(135deg,#ffcf4a,#f0a000); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E"), linear-gradient(135deg,#ffcf4a,#f0a000); background-position:center; background-size:11px, cover; background-repeat:no-repeat; }
   @keyframes wearName { from { opacity:0; transform:translateY(6px); } }
   .wear-items { width:100%; display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; padding:12px calc(50% - 38px) 14px;
                 -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
@@ -596,6 +605,7 @@
     <div class="wearp" id="wearPanel">
       <div class="wear-tabs" id="wearTabs" role="tablist" aria-label="Qué vestir"></div>
       <div class="wear-name" id="wearName" aria-live="polite"></div>
+      <div class="wear-cat" id="wearCat" hidden></div>
       <div class="wear-items" id="wearItems" role="listbox" aria-label="Accesorios"></div>
       <div class="wear-note" id="wearNote" role="status"></div>
       <div class="wear-row">
@@ -1726,13 +1736,15 @@ function paintCollection(rebuild) {
   }
   paintInfo();
 }
+// ¿Tiene ya sus accesorios ajustados? (WEAR_FIT se declara más abajo: si aún no existe, se da por bueno)
+function wearReady(id) { try { return !!WEAR_FIT[id]; } catch { return true; } }
 function paintInfo() {
   if (!collSel) return;
   const d = petData(collSel), active = collSel === mascotId, chip = $('collChip'), cta = $('collCta');
   $('collName').textContent = d.apodo;
   $('collDesc').textContent = (d.propio ? `${d.original} · ` : '') + `${d.especie} · ${d.personalidad}`;
-  $('collEdit').hidden = !(d.desbloqueada && accountMode()); $('collWear').classList.toggle('off', !d.desbloqueada);
-  $('collWear').setAttribute('aria-label', d.desbloqueada ? 'Vestir' : 'Vestir (desbloquéala primero)');
+  $('collEdit').hidden = !(d.desbloqueada && accountMode()); $('collWear').classList.toggle('off', !d.desbloqueada || !wearReady(collSel));
+  $('collWear').setAttribute('aria-label', !wearReady(collSel) ? 'Vestir (todavía no)' : d.desbloqueada ? 'Vestir' : 'Vestir (desbloquéala primero)');
   $('collRestore').hidden = !(accountMode() && pagosOn);
   { const t = $('collTest'), tl = testLocked(collSel); t.hidden = !(isLegacy() && (tl || !active)); t.textContent = tl ? 'Prueba · desbloquear sin pagar' : 'Prueba · bloquear esta mascota'; }
   chip.className = 'coll-chip ' + (active ? 'active' : d.desbloqueada ? 'own' : 'locked');
@@ -1993,6 +2005,7 @@ function pvFrame(ms) {
   const sway = pv.drag ? 0 : Math.sin(pv.t * 0.6) * 0.07;
   pv.rot += (pv.rotTarget + sway - pv.rot) * Math.min(1, dt * 6);
   pv.group.rotation.y = pv.rot;
+  if (extrasOn && !reduceMotion && pv.id && pv.cache[pv.id]) { pv.group.updateWorldMatrix(true, true); wearAnimate(pv.cache[pv.id].wear, dt, pv.t); }
   pv.renderer.render(pv.scene, pv.camera);
 }
 
@@ -2227,6 +2240,7 @@ function tick(ms) {
     pet.position.x += (-sh.midX - pet.position.x) * f; pet.position.z += (-sh.midZ - pet.position.z) * f; centred = true;
   }
   pet.updateWorldMatrix(true, true);
+  if (extrasOn && !reduceMotion) wearAnimate(wearMain, dt, T);
   updateShadow(dt);
   const headTop = bone[MASCOTS[mascotId].head].getWorldPosition(_a).clone(); headTop.y += 0.95;
   stars.visible = starsK > 0.02;
@@ -2453,7 +2467,7 @@ $('avTest').onclick = async () => {
 };
 $('btnAlerts').onclick = () => { paintAvisos(); $('dlgAvisos').showModal(); };
 
-/* ---------- cuidar a la mascota (solo legacy, de momento): energía y cariño ----------
+/* ---------- cuidar a la mascota (para todos): energía y cariño ----------
    Cada mascota tiene las suyas. Solo bajan las de la mascota activa; las demás se quedan como estaban hasta que se
    vuelva a elegir. Nunca bajan de un mínimo (no enferma ni se muere) y, mientras la glucosa está fuera de rango, se
    paran: en ese momento lo importante es la persona, y la mascota no pide nada. Con la barra llena ya no come más.
@@ -2461,7 +2475,7 @@ $('btnAlerts').onclick = () => { paintAvisos(); $('dlgAvisos').showModal(); };
 const CARE_FLOOR = 15, CARE_E_H = 4, CARE_C_H = 2.5, CARE_NEW = 70, CARE_FEED = 25, CARE_PET = 5, CARE_FULL = 95;
 let care = store.get('canelitaCuidados', {}); if (!care || typeof care !== 'object' || Array.isArray(care)) care = {};
 let careTimer = 0, lastMimo = 0, careSentAt = 0;
-const careOn = () => isLegacy();
+const careOn = () => true;
 const outOfRange = () => ['alta', 'muy-alta', 'baja', 'muy-baja'].includes(currentKey);
 function petCare(id) {
   const s = care[id] && typeof care[id] === 'object' ? care[id] : (care[id] = { e: CARE_NEW, c: CARE_NEW, t: Date.now() });
@@ -2547,46 +2561,116 @@ setInterval(careTick, 60000);
    care[id].ropa (dispositivo y cuenta), aunque se cambie a otra. Para añadir un accesorio: modelarlo en accesorios.py con el
    nombre <sitio>_<id>, exportar, copiar el .glb y su miniatura y añadir una línea en WEAR. */
 const WEAR = {
-  cabeza: [['copa', 'Chistera'], ['corona', 'Corona'], ['helice', 'Hélice'], ['fiesta', 'De fiesta'], ['gorra', 'Gorra'], ['lana', 'Gorro'], ['lazo', 'Lazo'], ['flor', 'Flor'],
+  cabeza: [['helice', 'Hélice'], ['magdalena', 'Magdalena'], ['nube', 'Nubecita'], ['dragon', 'Dragón'], ['dino', 'Dino'], ['alien', 'Alien'], ['arcoiris', 'Arcoíris'],
+           ['cresta', 'Cresta'], ['flores', 'Flores'], ['tiburon', 'Tiburón'], ['diablo', 'Cuernitos'], ['copa', 'Chistera'], ['corona', 'Corona'], ['fiesta', 'De fiesta'], ['gorra', 'Gorra'], ['lana', 'Gorro'], ['lazo', 'Lazo'], ['flor', 'Flor'],
            ['vaquero', 'Vaquero'], ['mago', 'Mago'], ['chef', 'Chef'], ['santa', 'Navidad'], ['vikingo', 'Vikingo'], ['pirata', 'Pirata'], ['unicornio', 'Unicornio'],
            ['rana', 'Rana'], ['seta', 'Seta'], ['conejo', 'Conejo'], ['gato', 'Gato'], ['reno', 'Reno'], ['tiara', 'Tiara'], ['aureola', 'Aureola'], ['boina', 'Boina'],
            ['paja', 'De paja'], ['marinero', 'Marinero'], ['birrete', 'Birrete'], ['obra', 'Casco']],
-  cara:   [['redondas', 'Redondas'], ['sol', 'De sol'], ['rosas', 'Rosas'], ['estrella', 'Estrellas'], ['corazon', 'Corazón'], ['aviador', 'Aviador'], ['tresd', '3D'],
+  cara:   [['nochevieja', '2027'], ['visor', 'Visor'], ['buceo', 'Buceo'], ['bigote', 'Bigote'], ['redondas', 'Redondas'], ['sol', 'De sol'], ['rosas', 'Rosas'], ['estrella', 'Estrellas'], ['corazon', 'Corazón'], ['aviador', 'Aviador'], ['tresd', '3D'],
            ['pixel', 'Píxel'], ['esqui', 'De nieve'], ['antifaz', 'Antifaz'], ['monoculo', 'Monóculo'], ['parche', 'Parche']],
-  cuello: [['collar', 'Collar'], ['panuelo', 'Pañuelo'], ['pajarita', 'Pajarita'], ['cascabel', 'Cascabel'], ['bufanda', 'Bufanda'], ['corbata', 'Corbata'], ['lazo', 'Lazo'],
+  cuello: [['alas', 'Ángel'], ['murcielago', 'Murciélago'], ['capa', 'Capa'], ['flotador', 'Patito'], ['luces', 'Luces'], ['pinchos', 'Pinchos'], ['collar', 'Collar'], ['panuelo', 'Pañuelo'], ['pajarita', 'Pajarita'], ['cascabel', 'Cascabel'], ['bufanda', 'Bufanda'], ['corbata', 'Corbata'], ['lazo', 'Lazo'],
            ['medalla', 'Medalla'], ['cadena', 'Cadena'], ['perlas', 'Perlas'], ['lei', 'Flores'], ['corazon', 'Corazón'], ['hueso', 'Hueso'], ['sheriff', 'Sheriff'], ['guirnalda', 'Guirnalda']],
 };
-// Quién puede ponerse un accesorio: admin y legacy, todos; los demás, los que hayan desbloqueado (0,50 € cada uno; el precio y
-// la lista de los que tiene cada cuenta los da el servidor). Los que no tienen se los pueden probar en el probador, sin guardarlos.
+// Quién puede ponerse un accesorio: admin y legacy, todos; los demás, los que hayan desbloqueado (el precio y la lista de los
+// que tiene cada cuenta los da el servidor). Los que no tienen se los pueden probar en el probador, sin guardarlos.
 // WEAR_FREE: accesorios gratis para todo el mundo (por ejemplo 'cabeza_lazo'); de momento ninguno.
 const WEAR_FREE = new Set();
 const wearOwned = k => !!(cuenta && cuenta.accesorios && (cuenta.accesorios.todos || (cuenta.accesorios.mios || []).includes(k)));
 const wearLocked = (slot, item) => !!item && accountMode() && !isAdmin() && !WEAR_FREE.has(slot + '_' + item) && !wearOwned(slot + '_' + item);
-const wearPrice = () => money((cuenta && cuenta.accesorios && cuenta.accesorios.precio) || { centimos: 50, moneda: 'EUR' });
+// Categorías de precio: básico (no se mueve), animado (una pieza que se mueve sola) y especial (lo más vistoso). Las listas y
+// los precios de verdad los da el servidor (server.mjs → ACC_ANIMADO, ACC_ESPECIAL, ACC_PRECIOS); estas son por si aún no han llegado.
+const WEAR_CATS = { animado: ['cabeza_helice', 'cabeza_lana', 'cabeza_santa', 'cabeza_conejo', 'cabeza_birrete', 'cabeza_alien', 'cuello_medalla',
+  'cuello_cascabel', 'cuello_corazon', 'cuello_hueso', 'cuello_cadena', 'cuello_luces'],
+  especial: ['cuello_alas', 'cuello_murcielago', 'cuello_capa', 'cabeza_nube', 'cabeza_aureola', 'cabeza_magdalena', 'cara_visor'] };
+const WEAR_CAT_TXT = { animado: 'Animado · se mueve', especial: 'Especial' };
+const wearCat = k => { const c = (cuenta && cuenta.accesorios && cuenta.accesorios.categorias) || WEAR_CATS;
+  return (c.especial || []).includes(k) ? 'especial' : (c.animado || []).includes(k) ? 'animado' : 'basico'; };
+const wearPrice = k => { const a = cuenta && cuenta.accesorios, cat = wearCat(k);
+  return money((a && a.precios && a.precios[cat]) || { centimos: { basico: 50, animado: 100, especial: 200 }[cat], moneda: 'EUR' }); };
 var wearTry = {};                                       // lo bloqueado que se está probando ahora mismo (sitio → accesorio); no se guarda
 const WEAR_TABS = [['cabeza', 'Cabeza'], ['cara', 'Cara'], ['cuello', 'Cuello']];
 // Ajuste por mascota: s = tamaño de la unidad (en el cuello, [ancho, fondo]); o = desplazamiento desde el hueso [derecha, atrás, arriba],
 // en las medidas del modelo (0,75 de alto); g = inclinación hacia delante, en radianes; R = radio de la cabeza (para lo que va a un lado).
 const WEAR_FIT = {
-  leon:      { cabeza: { s: 0.21, o: [0, 0, -0.012], R: 0.26 }, cara: { s: 0.165, o: [0, 0.03, 0.015] }, cuello: { s: [0.131, 0.125], o: [-0.005, -0.04, -0.01] } },
-  chihuahua: { cabeza: { s: 0.17, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.143, o: [0, 0.065, 0.015] }, cuello: { s: [0.16, 0.14], o: [0.016, -0.01, -0.03] } },
-  negro:     { cabeza: { s: 0.18, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.129, o: [0, 0.03, 0.015] }, cuello: { s: [0.15, 0.135], o: [-0.004, -0.025, -0.012], g: 0.35 } },
-  pinguino:  { cabeza: { s: 0.25, o: [0, 0.01, -0.05], R: 0.2 }, cara: { s: 0.145, o: [0, 0.01, 0.012] }, cuello: { s: [0.14, 0.14], o: [0, -0.04, 0], g: -0.35 } },
+  leon:      { cabeza: { s: 0.23, o: [0, 0, -0.055], R: 0.26 }, cara: { s: 0.165, o: [0, 0.03, 0.015] }, cuello: { s: [0.16, 0.13], o: [0.01, 0.03, -0.04] } },
+  chihuahua: { cabeza: { s: 0.17, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.15, o: [0, 0.03, 0.015] }, cuello: { s: [0.125, 0.134], o: [0.014, 0.009, -0.024], g: 0.3 } },
+  negro:     { cabeza: { s: 0.18, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.129, o: [0, 0.03, 0.015] }, cuello: { s: [0.093, 0.107], o: [-0.002, 0.029, 0.005], g: 0.3 } },
+  pinguino:  { cabeza: { s: 0.27, o: [0, 0.01, -0.075], R: 0.2 }, cara: { s: 0.145, o: [0, 0.01, 0.012] }, cuello: { s: [0.132, 0.125], o: [0.001, -0.038, -0.007], g: 0.1 } },
 };
 // Ajustes de cada accesorio, en sus propias unidades: k = tamaño; o = [derecha, atrás, arriba]; lado = grados que se desliza por la
 // cabeza hacia un lado (usa R, el radio de la cabeza de cada mascota en WEAR_FIT); g = inclinación hacia delante y giro = vuelta
 // sobre sí mismo, en grados. Dentro de «pet» van los ajustes que solo valen para una mascota.
-const WEAR_ITEM = {
-  cabeza_lazo:   { lado: 42, k: 0.85, pet: { pinguino: { lado: 45, k: 0.7, o: [0, 0, -0.1] } } },
-  cabeza_flor:   { lado: -45, o: [-0.3, -0.25, -0.16], k: 1.1, pet: { pinguino: { lado: -38, k: 0.85, o: [-0.3, -0.2, -0.22] } } },
-  cabeza_corona: { lado: -12 },
-  cabeza_fiesta: { lado: 14 },
+const WEAR_ITEM = {   // generado con blender/accesorios/ajuste (aplica.mjs): cada accesorio, ajustado a cada mascota
+  cabeza_helice: { pet: { leon: { o: [0, 0, 0.241] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.149], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.047] } } },
+  cabeza_magdalena: { pet: { leon: { o: [0, 0, 0.265] }, chihuahua: { o: [0, 0, -0.034] }, pinguino: { o: [0, 0, 0.138] } } },
+  cabeza_nube: { k: 1.3 },
+  cabeza_dragon: { pet: { leon: { o: [0, 0, 0.084] }, chihuahua: { o: [0, 0, -0.213] }, negro: { o: [0, 0, -0.197] }, pinguino: { o: [0, 0, -0.047] } } },
+  cabeza_dino: { pet: { leon: { k: 1.3, o: [0, 0, 0.095] }, chihuahua: { o: [0, 0, -0.082] }, negro: { o: [0, 0, -0.213] }, pinguino: { o: [0, 0, 0.019] } } },
+  cabeza_alien: { pet: { leon: { o: [0, 0, 0.12] } } },
+  cabeza_arcoiris: { k: 1.15, pet: { leon: { o: [0, 0, 0.212] }, chihuahua: { o: [0, 0, -0.082] }, pinguino: { o: [0, 0, 0.083] } } },
+  cabeza_cresta: { pet: { leon: { o: [0, 0, -0.017] }, chihuahua: { o: [0, 0, -0.156] }, negro: { o: [0, 0, -0.208] }, pinguino: { o: [0, 0, -0.007] } } },
+  cabeza_flores: { pet: { leon: { o: [0, 0, 0.124] }, chihuahua: { o: [0, 0, -0.098] }, negro: { o: [0, 0, 0.005] }, pinguino: { o: [0, 0, -0.053] } } },
+  cabeza_tiburon: { pet: { chihuahua: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.1] } } },
+  cabeza_diablo: { pet: { leon: { o: [0, 0, 0.207] }, chihuahua: { o: [0, 0, -0.095] }, pinguino: { o: [0, 0, 0.072] } } },
+  cabeza_copa: { pet: { leon: { o: [0, 0, 0.14] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.268], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.03] } } },
+  cabeza_corona: { lado: -12, pet: { leon: { o: [-0.011, 0, 0.171] }, chihuahua: { o: [0.012, 0, -0.059] }, negro: { o: [0.012, 0, -0.058] }, pinguino: { o: [-0.006, 0, 0.029] } } },
+  cabeza_fiesta: { lado: 14, pet: { leon: { o: [0.038, 0, 0.151] }, chihuahua: { o: [-0.019, 0, -0.076] }, negro: { o: [-0.024, 0, -0.097] }, pinguino: { o: [0.008, 0, 0.033] } } },
+  cabeza_gorra: { pet: { leon: { o: [0, 0, 0.274] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.142], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.149] } } },
+  cabeza_lana: { pet: { leon: { o: [0, 0, 0.202] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.197], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, -0.128] } } },
+  cabeza_lazo: { lado: 42, k: 0.85, pet: { leon: { o: [0.2, 0, 0.25] }, chihuahua: { o: [-0.062, 0, -0.068] }, negro: { o: [-0.073, 0, -0.082] }, pinguino: { lado: 45, k: 0.7, o: [0.049, 0, -0.051] } } },
+  cabeza_flor: { lado: -45, o: [-0.3, -0.25, -0.16], k: 1.1, pet: { leon: { o: [0.05, -0.25, -0.12] }, chihuahua: { o: [-0.158, -0.25, -0.302] }, negro: { o: [-0.211, -0.25, -0.249] }, pinguino: { lado: -38, k: 0.85, o: [-0.294, -0.2, -0.227] } } },
+  cabeza_vaquero: { pet: { leon: { o: [0, 0, 0.103] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.32], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, -0.03] } } },
+  cabeza_mago: { pet: { leon: { o: [0, 0, 0.103] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.331], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.323], g: 20 }, pinguino: { o: [0, 0, -0.026] } } },
+  cabeza_chef: { pet: { leon: { o: [0, 0, 0.124] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.279], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.006] } } },
+  cabeza_santa: { pet: { leon: { o: [0, 0, 0.058] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.348], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.327], g: 20 }, pinguino: { o: [0, 0, -0.065] } } },
+  cabeza_vikingo: { pet: { chihuahua: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 } } },
+  cabeza_pirata: { pet: { leon: { o: [0, 0, 0.229] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.257], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 } } },
+  cabeza_unicornio: { pet: { leon: { o: [0, 0, 0.204] }, chihuahua: { o: [0, 0, -0.043] }, negro: { o: [0, 0, -0.061] }, pinguino: { o: [0, 0, 0.129] } } },
+  cabeza_rana: { pet: { leon: { o: [0, 0, 0.205] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.168], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, -0.081] } } },
+  cabeza_seta: { pet: { leon: { o: [0, 0, 0.01] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.317], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.342], g: 20 } } },
+  cabeza_gato: { pet: { leon: { o: [0, 0, 0.45] }, pinguino: { o: [0, 0, 0.25] } } },
+  cabeza_reno: { pet: { leon: { o: [0, 0, 0.4] } } },
+  cabeza_tiara: { pet: { leon: { o: [0, 0, 0.071] }, chihuahua: { o: [0, 0, -0.166] }, negro: { o: [0, 0, -0.15] }, pinguino: { o: [0, 0, -0.071] } } },
+  cabeza_boina: { pet: { leon: { o: [0, 0, 0.123] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.286], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.009] } } },
+  cabeza_paja: { pet: { leon: { o: [0, 0, 0.116] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.272], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.012] } } },
+  cabeza_marinero: { pet: { leon: { o: [0, 0, 0.14] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.246], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.038] } } },
+  cabeza_birrete: { pet: { leon: { o: [0, 0, 0.166] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.216], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.072] } } },
+  cabeza_obra: { pet: { leon: { o: [0, 0, 0.207] }, chihuahua: { k: 0.95, o: [0, -0.45, -0.146], g: 20 }, negro: { k: 0.95, o: [0, -0.45, -0.12], g: 20 }, pinguino: { o: [0, 0, 0.175] } } },
+  cara_nochevieja: { pet: { leon: { o: [0, -0.095, 0] }, chihuahua: { o: [0, 0.003, 0] }, negro: { o: [0, -0.198, 0] }, pinguino: { o: [0, 0.059, 0] } } },
+  cara_visor: { pet: { leon: { o: [0, -0.288, 0] }, chihuahua: { o: [0, 0.012, 0] }, negro: { o: [0, -0.097, 0] }, pinguino: { o: [0, 0.026, 0] } } },
+  cara_buceo: { pet: { leon: { o: [0, -0.063, 0] }, chihuahua: { o: [0, 0.181, 0] }, negro: { o: [0, -0.345, 0] }, pinguino: { o: [0, 0.083, 0] } } },
+  cara_bigote: { o: [0, -0.1, -0.4], k: 0.85, pet: { leon: { o: [0, -0.167, -0.4] }, chihuahua: { o: [0, -0.08, -0.68] }, negro: { o: [0, -0.65, -0.8] }, pinguino: { o: [0, 0, -0.45] } } },
+  cara_redondas: { pet: { leon: { o: [0, -0.133, 0] }, chihuahua: { o: [0, -0.058, 0] }, negro: { tinte: '#c9cfd6', o: [0, -0.274, 0] }, pinguino: { o: [0, 0.032, 0] } } },
+  cara_sol: { pet: { leon: { o: [0, -0.143, 0] }, chihuahua: { o: [0, -0.075, 0] }, negro: { tinte: '#c9cfd6', o: [0, -0.285, 0] }, pinguino: { o: [0, 0.02, 0] } } },
+  cara_rosas: { pet: { leon: { o: [0, -0.141, 0] }, chihuahua: { o: [0, -0.239, 0] }, negro: { o: [0, -0.513, 0] } } },
+  cara_estrella: { pet: { leon: { o: [0, -0.126, 0] }, chihuahua: { o: [0, -0.031, 0] }, negro: { o: [0, -0.303, 0] }, pinguino: { o: [0, 0.136, 0] } } },
+  cara_corazon: { pet: { leon: { o: [0, 0.038, 0] }, chihuahua: { o: [0, 0.157, 0] }, negro: { o: [0, -0.055, 0] }, pinguino: { o: [0, 0.096, 0] } } },
+  cara_aviador: { pet: { leon: { o: [0, -0.155, 0] }, chihuahua: { o: [0, -0.141, 0] }, negro: { o: [0, -0.398, 0] }, pinguino: { o: [0, -0.015, 0] } } },
+  cara_tresd: { pet: { leon: { o: [0, -0.189, 0] }, chihuahua: { o: [0, -0.04, 0] }, negro: { o: [0, -0.156, 0] }, pinguino: { o: [0, 0.028, 0] } } },
+  cara_pixel: { pet: { leon: { o: [0, -0.132, 0] }, chihuahua: { o: [0, 0.175, 0] }, negro: { tinte: '#c9cfd6', o: [0, 0.04, 0] }, pinguino: { o: [0, 0.108, 0] } } },
+  cara_esqui: { pet: { leon: { o: [0, -0.203, 0] }, chihuahua: { o: [0, -0.216, 0] }, negro: { o: [0, -0.314, 0] }, pinguino: { o: [0, -0.114, 0] } } },
+  cara_antifaz: { pet: { leon: { o: [0, -0.146, 0] }, chihuahua: { o: [0, -0.194, 0] }, negro: { o: [0, -0.55, 0] }, pinguino: { o: [0, 0.029, 0] } } },
+  cara_monoculo: { pet: { leon: { o: [0, -0.046, 0] }, chihuahua: { o: [0, 0.065, 0] }, negro: { o: [0, -0.149, 0] }, pinguino: { o: [0, 0.085, 0] } } },
+  cara_parche: { pet: { leon: { o: [0, -0.101, 0] }, chihuahua: { o: [0, 0.034, 0] }, negro: { tinte: '#8e2443', o: [0, -0.186, 0] }, pinguino: { o: [0, 0.079, 0] } } },
+  cuello_alas: { k: 2.6, o: [0, 0.2, 1], pet: { pinguino: { o: [0, 0.65, 1.135] } } },
+  cuello_murcielago: { k: 2.4, o: [0, 0.2, 1], pet: { pinguino: { o: [0, 0.7, 1.15] } } },
+  cuello_cadena: { pet: { chihuahua: { tope: 10 }, negro: { tope: -20 }, pinguino: { tope: -20, sale: 0.15 } } },
+  cuello_cascabel: { pet: { chihuahua: { tope: 25 }, negro: { tope: 15 }, pinguino: { tope: -20, sale: 0.15 } } },
+  cuello_corazon: { pet: { chihuahua: { tope: 5 }, negro: { tope: -40 }, pinguino: { tope: -20, sale: 0.15 } } },
+  cuello_hueso: { pet: { chihuahua: { tope: 15 }, negro: { tope: -35 }, pinguino: { tope: -20, sale: 0.15 } } },
+  cuello_medalla: { pet: { chihuahua: { tope: 0 }, negro: { tope: -25 }, pinguino: { tope: -20, sale: 0.15 } } },
+  cuello_capa: { o: [0, 0.3, 0.21] },
+  // el flotador va sujeto al lomo («pecho»), no al cuello: no cabecea ni se mece y rodea la tripa en cualquier postura
+  cuello_flotador: { k: 0.85, o: [0, 0, -0.45], pecho: true, pet: { leon: { k: 0.99, o: [0, 0.196, -0.45], rol: -10 },
+    chihuahua: { k: 1.04, o: [-0.017, 0.203, -0.347], g: 10, rol: -10 }, negro: { k: 1.387, o: [-0.078, 0.104, -0.395], g: 20, rol: -20 },
+    pinguino: { k: 1.35, o: [0, 0.04, -0.5], rol: -15 } } },
+  cuello_pinchos: { pet: { negro: { tinte: '#8e2443' } } },
 };
 let wearLib = null;
 function wearLoad() {                                  // los modelos se cargan una sola vez, la primera vez que hacen falta
-  return wearLib || (wearLib = new Promise(res => new GLTFLoader().load('assets/accesorios/accesorios.glb?v=3', g => {
+  return wearLib || (wearLib = new Promise(res => new GLTFLoader().load('assets/accesorios/accesorios.glb?v=10', g => {
     const lib = {}; g.scene.updateWorldMatrix(true, true);
-    g.scene.traverse(o => { if (/^(cabeza|cara|cuello)_/.test(o.name)) lib[o.name] = o; });
+    g.scene.traverse(o => { if (/^(cabeza|cara|cuello)_[a-z0-9]+$/.test(o.name)) lib[o.name] = o; });   // las piezas móviles («…__gira0») van dentro
     res(lib);
   }, undefined, () => { wearLib = null; res({}); })));
 }
@@ -2600,14 +2684,19 @@ function wearAnchors(root) {
     b.getWorldQuaternion(qb); (top.parent || root).getWorldQuaternion(qa);
     out[slot] = { bone: b, fix: qb.clone().invert().multiply(qa), obj: null };
   }
+  // «pecho»: el hueso del lomo del que sale el cuello (el padre de head_01); lo que va ahí (el flotador) sigue al cuerpo
+  const h1 = root.getObjectByName('head_01'), cu = root.getObjectByName('ancla_cuello');
+  if (h1 && h1.parent && h1.parent.isBone && cu) out._pecho = { bone: h1.parent, rel: h1.parent.matrixWorld.clone().invert().multiply(cu.matrixWorld) };
   return out;
 }
 async function dress(anchors, id, only, over) {
   if (!anchors) return;
-  const ropa = petCare(id).ropa, fit = WEAR_FIT[id] || WEAR_FIT.leon, lib = await wearLoad();
+  const fit = WEAR_FIT[id];
+  if (!fit) { for (const slot of Object.keys(WEAR)) { const a = anchors[slot]; if (a && a.obj) { a.obj.removeFromParent(); a.obj = null; } } return; }   // sin ajustar: no se viste
+  const ropa = petCare(id).ropa, lib = await wearLoad();
   for (const slot of Object.keys(WEAR)) {
     const a = anchors[slot]; if (!a || (only && only !== slot)) continue;
-    if (a.obj) { a.bone.remove(a.obj); a.obj = null; }
+    if (a.obj) { a.obj.removeFromParent(); a.obj = null; }
     const item = over && slot in over ? over[slot] : petCare(id).ropa[slot], src = item && lib[slot + '_' + item]; if (!src) continue;
     const o = src.clone(), f = fit[slot], s = f.s, i0 = WEAR_ITEM[slot + '_' + item] || {}, it = { ...i0, ...(i0.pet && i0.pet[id]) };
     const u = Array.isArray(s) ? (s[0] + s[1]) / 2 : s, k = it.k || 1, io = it.o || [0, 0, 0], D = Math.PI / 180;
@@ -2616,11 +2705,75 @@ async function dress(anchors, id, only, over) {
     o.quaternion.copy(a.fix);
     if (it.lado && f.R) { const an = it.lado * D; ox += f.R * Math.sin(an); oz += f.R * (Math.cos(an) - 1); o.quaternion.multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), -an)); }
     if (it.giro) o.quaternion.multiply(_q.setFromAxisAngle(_a.set(0, 1, 0), it.giro * D));
+    if (it.rol) o.quaternion.multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), -it.rol * D));   // rol: ladeo hacia un costado, en grados
     const g = (f.g || 0) + (it.g || 0) * D; if (g) o.quaternion.multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), g));
     o.position.set(ox, oz, -oy).applyQuaternion(a.fix);                          // del modelo (Z arriba) a la escena (Y arriba)
     if (Array.isArray(s)) o.scale.set(s[0] * k, u * k, s[1] * k); else o.scale.setScalar(s * k);
-    a.bone.add(o); a.obj = o;
+    if (it.tinte) o.traverse(m => { if (m.isMesh && m.material.name === 'acc_26262b') { m.material = m.material.clone(); m.material.color.set(it.tinte); } });
+    o.userData.tope = it.tope; o.userData.sale = it.sale;                         // colgantes: hasta dónde pueden ir hacia el cuerpo (grados; medido en Blender)
+    wearParts(o);
+    if (it.pecho && anchors._pecho) {                  // del cuello al lomo, en la misma postura de reposo
+      o.updateMatrix(); o.matrix.premultiply(anchors._pecho.rel); o.matrix.decompose(o.position, o.quaternion, o.scale);
+      anchors._pecho.bone.add(o);
+    } else a.bone.add(o);
+    a.obj = o;
   }
+}
+/* ---------- piezas que se mueven solas ----------
+   En Blender, lo que se mueve va en una pieza hija con el tipo en el nombre (accesorios.py → hijo): gira (la hélice), muelle
+   (pompones, orejas, antenas: se bambolean al moverse la mascota), cuelga (colgantes y borlas: cuelgan hacia el suelo y se
+   balancean), aletea (alas), flota (aureola, nube), brilla (bombillas), llama (vela), barre (la luz del visor) y gota (lluvia).
+   Lo demás va quieto, pegado a la cabeza o al cuello. Los materiales «accx_» son cristal: se ven transparentes. */
+function wearParts(o) {
+  const parts = [];
+  o.traverse(x => {
+    if (x.isMesh && /^accx_/.test(x.material.name)) { x.material = x.material.clone(); x.material.transparent = true; x.material.opacity = 0.42; x.material.depthWrite = false; }
+    const m = /__(gira|muelle|cuelga|tela|aletea|flota|brilla|llama|barre|gota)\d+$/.exec(x.name); if (!m) return;
+    const P = { o: x, t: m[1], q: x.quaternion.clone(), p: x.position.clone(), s: x.scale.clone(), i: parts.length, a: new THREE.Vector2(), w: new THREE.Vector2(), lp: null, lv: new THREE.Vector3(), mats: [] };
+    if (P.t === 'cuelga' && o.userData.sale) { x.position.z += o.userData.sale; P.p.copy(x.position); }   // sale: el colgante cuelga algo más adelante (pechos abultados)
+    if (P.t === 'cuelga' && o.userData.tope != null) { P.tope = o.userData.tope * Math.PI / 180; P.a.x = Math.min(0, P.tope); }
+    if (/brilla|llama|barre/.test(P.t)) x.traverse(y => { if (y.isMesh) { y.material = y.material.clone(); y.material.emissive = y.material.color.clone(); P.mats.push(y.material); } });
+    parts.push(P);
+  });
+  o.userData.parts = parts;
+}
+const _pw = new THREE.Vector3(), _pv = new THREE.Vector3(), _pa = new THREE.Vector3(), _pd = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pq1 = new THREE.Quaternion(), _pq2 = new THREE.Quaternion();
+const AX_X = new THREE.Vector3(1, 0, 0), AX_Y = new THREE.Vector3(0, 1, 0), AX_Z = new THREE.Vector3(0, 0, 1);
+const glow = (P, k) => { for (const m of P.mats) m.emissiveIntensity = k; };
+function wearAnimate(anchors, dt, t) {
+  if (!anchors || !(dt > 0.004)) return;
+  for (const slot in anchors) {
+    const o = anchors[slot] && anchors[slot].obj; if (!o || !o.userData.parts) continue;
+    for (const P of o.userData.parts) {
+      const x = P.o;
+      if (P.t === 'gira') x.quaternion.copy(P.q).multiply(_pq1.setFromAxisAngle(AX_Y, t * 16));
+      else if (P.t === 'flota') { x.position.copy(P.p); x.position.y += 0.05 * Math.sin(t * 2.2); x.quaternion.copy(P.q).multiply(_pq1.setFromAxisAngle(AX_Y, t * 0.9)); }
+      else if (P.t === 'aletea') x.quaternion.copy(P.q).multiply(_pq1.setFromAxisAngle(AX_Z, (P.p.x < 0 ? -1 : 1) * (0.12 + 0.32 * Math.sin(t * 6.5))));
+      else if (P.t === 'barre') { x.quaternion.copy(P.q).multiply(_pq1.setFromAxisAngle(AX_Y, 0.8 * Math.sin(t * 2.2))); glow(P, 0.9); }
+      else if (P.t === 'brilla') glow(P, 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 3 + P.i * 1.7)));
+      else if (P.t === 'llama') { x.scale.set(P.s.x * (1 + 0.08 * Math.sin(t * 17)), P.s.y * (1 + 0.15 * Math.sin(t * 11) + 0.06 * Math.sin(t * 23)), P.s.z * (1 + 0.08 * Math.sin(t * 13))); glow(P, 0.85 + 0.15 * Math.sin(t * 20)); }
+      else if (P.t === 'gota') { const f = (t * 0.9 + P.i * 0.37) % 1; x.position.copy(P.p); x.position.y -= f * 0.35; x.scale.copy(P.s).multiplyScalar(f < 0.8 ? 1 : (1 - f) / 0.2); }
+      else wearSpring(P, dt);
+    }
+  }
+}
+// Muelle y colgante: siguen el movimiento con retraso (lo que empuja es la aceleración del punto donde van sujetos) y los
+// colgantes además buscan el suelo, aunque la mascota incline la cabeza.
+function wearSpring(P, dt) {
+  const x = P.o, par = x.parent, cuelga = P.t !== 'muelle', tela = P.t === 'tela';     // tela: como un colgante, pero a medias (la capa)
+  x.getWorldPosition(_pw);
+  if (!P.lp) { P.lp = _pw.clone(); P.lv.set(0, 0, 0); }
+  _pv.copy(_pw).sub(P.lp).divideScalar(dt); _pa.copy(_pv).sub(P.lv).divideScalar(dt); P.lp.copy(_pw); P.lv.copy(_pv);
+  par.getWorldQuaternion(_pq).invert(); _pa.applyQuaternion(_pq).divideScalar(Math.max(1e-4, par.getWorldScale(_pd).y));
+  if (_pa.length() > 400) _pa.setLength(400);                         // un salto de golpe (cambio de mascota, recolocar) no la dispara
+  let tx = 0, tz = 0;
+  if (cuelga) { _pd.set(0, -1, 0).applyQuaternion(_pq); tx = Math.atan2(-_pd.z, -_pd.y); tz = Math.atan2(_pd.x, -_pd.y); if (tela) { tx = Math.max(-0.35, Math.min(0.35, tx * 0.6)); tz *= 0.8; } }
+  const K = cuelga ? 45 : 70, C = cuelga ? 4 : 6.5, G = tela ? 0.2 : 0.32, sg = cuelga ? 1 : -1, lim = tela ? 0.6 : cuelga ? 1.3 : 0.7;
+  P.w.x += ((tx - P.a.x) * K - P.w.x * C + sg * G * _pa.z) * dt;
+  P.w.y += ((tz - P.a.y) * K - P.w.y * C - sg * G * _pa.x) * dt;
+  P.a.x = Math.max(-lim, Math.min(lim, P.a.x + P.w.x * dt)); P.a.y = Math.max(-lim, Math.min(lim, P.a.y + P.w.y * dt));
+  if (P.tope != null && P.a.x > P.tope) { P.a.x = P.tope; if (P.w.x > 0) P.w.x = 0; }   // se apoya en el pecho en vez de meterse
+  x.quaternion.copy(P.q).multiply(_pq1.setFromAxisAngle(AX_X, P.a.x)).multiply(_pq2.setFromAxisAngle(AX_Z, P.a.y));
 }
 let wearMain = null;
 function wearChanged(id, slot) {                        // se ha cambiado algo: se actualiza donde se esté viendo esa mascota
@@ -2677,15 +2830,17 @@ function paintWear(scroll) {
   if (t.dataset.key !== key) {                                       // las fichas solo se rehacen al cambiar de pestaña: así el carrusel no salta
     t.dataset.key = key; scroll = scroll || 'auto';
     t.innerHTML = `<button type="button" role="option" data-i="" aria-label="Nada"><span class="none"></span></button>`
-      + WEAR[wearTab].map(([k, n]) => `<button type="button" role="option" data-i="${k}" class="${wearLocked(wearTab, k) ? 'locked' : ''}" aria-label="${n}${wearLocked(wearTab, k) ? ', bloqueado' : ''}"><img src="assets/accesorios/${wearTab}_${k}.png?v=3" alt="" width="76" height="76" draggable="false"></button>`).join('');
+      + WEAR[wearTab].map(([k, n]) => `<button type="button" role="option" data-i="${k}" class="${wearLocked(wearTab, k) ? 'locked' : ''} cat-${wearCat(wearTab + '_' + k)}" aria-label="${n}${wearCat(wearTab + '_' + k) !== 'basico' ? ', ' + WEAR_CAT_TXT[wearCat(wearTab + '_' + k)] : ''}${wearLocked(wearTab, k) ? ', bloqueado' : ''}"><img src="assets/accesorios/${wearTab}_${k}.png?v=10" alt="" width="76" height="76" draggable="false"></button>`).join('');
   }
   for (const b of t.children) { const k = b.dataset.i; b.classList.toggle('sel', k === cur); b.classList.toggle('worn', !!k && k === puesto && k !== cur); b.setAttribute('aria-selected', k === cur); }
   const nm = $('wearName'), txt = cur ? (WEAR[wearTab].find(x => x[0] === cur) || [0, ''])[1] : 'Nada';
   if (nm.textContent !== txt) { nm.textContent = txt; nm.classList.remove('swap'); void nm.offsetWidth; nm.classList.add('swap'); }
   nm.classList.toggle('locked', wearLocked(wearTab, cur));
+  { const cat = cur ? wearCat(wearTab + '_' + cur) : 'basico', w = $('wearCat');
+    w.hidden = cat === 'basico'; w.className = 'wear-cat ' + cat; w.textContent = WEAR_CAT_TXT[cat] || ''; }
   const lk = wearLocked(wearTab, cur), buy = $('wearBuy');
   buy.hidden = !lk;
-  if (lk) buy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Desbloquear por ' + wearPrice();
+  if (lk) buy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Desbloquear por ' + wearPrice(wearTab + '_' + cur);
   $('wearNote').textContent = wearSaid || (lk ? 'Te lo estás probando: se queda puesto al desbloquearlo' : Object.keys(wearTry).length ? 'Llevas puesto algo que solo te estás probando' : '');
   $('wearNote').classList.toggle('err', wearSaidErr && !!wearSaid);
   if (scroll) { const b = t.querySelector('.sel'); if (b) { wearQuiet = Date.now() + 600; b.scrollIntoView({ behavior: scroll === 'auto' ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); } }
@@ -2731,6 +2886,8 @@ $('wearItems').onclick = e => { const b = e.target.closest('button'); if (b && !
 $('wearDone').onclick = () => wearMode(false);
 $('collWear').onclick = () => {
   if (!collSel) return;
+  // un animal nuevo no se viste hasta que sus accesorios estén ajustados a su cuerpo (WEAR_FIT; se hace en Blender, blender/ajuste)
+  if (!wearReady(collSel)) { collMsg(`${petData(collSel).apodo} todavía no puede vestirse: estamos ajustando los accesorios a su cuerpo.`); buzz(20); return; }
   if (!petData(collSel).desbloqueada) { collMsg(`Desbloquea a ${petData(collSel).apodo} para poder vestirla.`); buzz(20); return; }
   wearMode(!$('coll').classList.contains('wearing'));
 };
@@ -2867,7 +3024,7 @@ saveAj(); extrasOn = true; careTick();
 requestAnimationFrame(frame);
 // depuración: abre la página con ?debug y llama a __canelita.sim('vuelta', 2.2) para ver un instante concreto
 let simT = 0;
-window.__canelita = { WEAR_FIT, WEAR_ITEM, wearChanged, petCare, pv, alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get lidRest() { return lidRest; }, set rolPrueba(v) { if (cuenta && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cuenta.rol = v; }, get lidClosed() { return LID_CLOSED; }, get step() { return action && action.getClip().name; },
+window.__canelita = { WEAR, WEAR_FIT, WEAR_ITEM, dress, wearAnchors, MASCOTS, get wearMain() { return wearMain; }, wearChanged, petCare, pv, alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get lidRest() { return lidRest; }, set rolPrueba(v) { if (cuenta && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cuenta.rol = v; }, get lidClosed() { return LID_CLOSED; }, get step() { return action && action.getClip().name; },
   sim(name, secs) { if (preview !== name) { preview = name; curName = null; } previewHold = true; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return name + ' · ' + (action ? action.getClip().name : '') + (queue.length ? ' (transición)' : ''); },
   run(secs) { const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return (preview ? 'a mano: ' : 'auto: ') + curName + ' · ' + (action ? action.getClip().name : ''); },
   auto(secs) { preview = null; previewHold = false; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return curName + ' · ' + (action ? action.getClip().name : ''); } };

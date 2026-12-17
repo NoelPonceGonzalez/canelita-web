@@ -13,7 +13,8 @@ Todos los pasos en orden, con lo que hay que pegar en cada sitio. Es el método 
 5. Guardar el GLB en la carpeta Canelita y abrir Blender.
 6. Chat de Claude: pasar el modelo por Blender (cara, textura, 19 animaciones).
 7. Probar la mascota en la página de animales.
-8. Pasar los archivos al compañero para la web.
+8. Chat de Claude: ajustar los accesorios a su cuerpo en Blender (`blender/ajuste`). Sin este paso la web no la deja vestirse.
+9. Pasar los archivos al compañero para la web.
 
 ## Paso 1. La foto
 

@@ -208,8 +208,12 @@ function permisos(rol, plan) {
 }
 const tiene = (lista, permiso) => lista.includes('*') || lista.includes(permiso);
 // Accesorios del probador (los mismos que en la web, cliente/index.html → WEAR). Admin y legacy los tienen todos; los demás
-// los desbloquean de uno en uno. El precio se decide aquí, nunca en el navegador (0,50 € es el mínimo que cobra Stripe).
+// los desbloquean de uno en uno. El precio se decide aquí, nunca en el navegador, y depende de la categoría (ver ACC_PRECIOS).
 const ACCESORIOS = {
+  cabeza_dino: 'Crestas de dino', cabeza_dragon: 'Cuernos de dragón', cabeza_alien: 'Antenas de alien', cabeza_magdalena: 'Gorro magdalena', cabeza_tiburon: 'Aleta de tiburón',
+  cabeza_arcoiris: 'Arcoíris', cabeza_cresta: 'Cresta punk', cabeza_nube: 'Nubecita', cabeza_flores: 'Corona de flores', cabeza_diablo: 'Cuernitos',
+  cara_nochevieja: 'Gafas 2027', cara_visor: 'Visor futurista', cara_buceo: 'Gafas de buceo', cara_bigote: 'Bigote',
+  cuello_alas: 'Alas de ángel', cuello_murcielago: 'Alas de murciélago', cuello_capa: 'Capa de héroe', cuello_flotador: 'Flotador de patito', cuello_luces: 'Luces de Navidad', cuello_pinchos: 'Collar de pinchos',
   cabeza_copa: 'Chistera', cabeza_corona: 'Corona', cabeza_helice: 'Gorra de hélice', cabeza_fiesta: 'Gorro de fiesta', cabeza_gorra: 'Gorra', cabeza_lana: 'Gorro de lana',
   cabeza_lazo: 'Lazo', cabeza_flor: 'Flor', cabeza_vaquero: 'Sombrero vaquero', cabeza_mago: 'Sombrero de mago', cabeza_chef: 'Gorro de chef', cabeza_santa: 'Gorro de Navidad',
   cabeza_vikingo: 'Casco vikingo', cabeza_pirata: 'Pañuelo pirata', cabeza_unicornio: 'Cuerno de unicornio', cabeza_rana: 'Gorro de rana', cabeza_seta: 'Gorro de seta',
@@ -221,7 +225,14 @@ const ACCESORIOS = {
   cuello_medalla: 'Medalla', cuello_cadena: 'Cadena', cuello_perlas: 'Collar de perlas', cuello_lei: 'Collar de flores', cuello_corazon: 'Colgante de corazón', cuello_hueso: 'Colgante de hueso',
   cuello_sheriff: 'Placa de sheriff', cuello_guirnalda: 'Guirnalda',
 };
-const ACC_PRECIO = { centimos: 50, moneda: 'EUR' };
+// Categorías: básico (no se mueve), animado (tiene una pieza que se mueve sola: hélice, pompón, colgante, luces…) y especial
+// (lo más vistoso). Lo que no está en ninguna lista es básico. Las mismas listas están en la web (WEAR_CATS) para las etiquetas.
+const ACC_ANIMADO = new Set(['cabeza_helice', 'cabeza_lana', 'cabeza_santa', 'cabeza_conejo', 'cabeza_birrete', 'cabeza_alien',
+  'cuello_medalla', 'cuello_cascabel', 'cuello_corazon', 'cuello_hueso', 'cuello_cadena', 'cuello_luces']);
+const ACC_ESPECIAL = new Set(['cuello_alas', 'cuello_murcielago', 'cuello_capa', 'cabeza_nube', 'cabeza_aureola', 'cabeza_magdalena', 'cara_visor']);
+const ACC_PRECIOS = { basico: { centimos: 50, moneda: 'EUR' }, animado: { centimos: 100, moneda: 'EUR' }, especial: { centimos: 200, moneda: 'EUR' } };   // 0,50 € es el mínimo de Stripe
+const catAccesorio = a => (ACC_ESPECIAL.has(a) ? 'especial' : ACC_ANIMADO.has(a) ? 'animado' : 'basico');
+const precioAccesorio = a => ACC_PRECIOS[catAccesorio(a)];
 const cleanAccesorio = a => (typeof a === 'string' && Object.hasOwn(ACCESORIOS, a) ? a : null);
 const tieneAccesorio = (cuenta, a) => !!(cuenta && cuenta.accesorios && (cuenta.accesorios.todos || cuenta.accesorios.mios.includes(a)));
 // Rol, plan, permisos y mascotas de un usuario, leídos con su propia sesión (cada uno solo ve lo suyo).
@@ -243,7 +254,8 @@ async function cuentaDe(user) {
     precio: m.gratis ? null : (m.precio_centimos ? { centimos: m.precio_centimos, moneda: m.moneda || 'EUR' } : null),
     desbloqueada: tiene(lista, 'mascotas.todas') || (m.gratis && tiene(lista, 'mascotas.gratis')) || (mias.has(m.id) && tiene(lista, 'mascotas.propias')),
   }));
-  const accesorios = { todos: tiene(lista, 'accesorios.todos'), mios: ((acc.ok && Array.isArray(acc.data) && acc.data) || []).map(x => x.accesorio).filter(cleanAccesorio), precio: ACC_PRECIO };
+  const accesorios = { todos: tiene(lista, 'accesorios.todos'), mios: ((acc.ok && Array.isArray(acc.data) && acc.data) || []).map(x => x.accesorio).filter(cleanAccesorio),
+    precio: ACC_PRECIOS.basico, precios: ACC_PRECIOS, categorias: { animado: [...ACC_ANIMADO], especial: [...ACC_ESPECIAL] } };
   return { rol: fila.rol, plan: fila.plan, permisos: lista, mascotas, accesorios };
 }
 // Concede una compra que Stripe da por pagada. Si el usuario ya tenía esa mascota, se le devuelve el dinero.
@@ -629,13 +641,13 @@ async function api(req, res, url) {
       if (b?.accesorio !== undefined) {                              // un accesorio del probador
         if (!acc) return fail(res, 'accesorio', 'Ese accesorio no existe.');
         if (tieneAccesorio(cuenta, acc)) return fail(res, 'ya-lo-tienes', `Ya tienes «${ACCESORIOS[acc]}». No hace falta volver a comprarlo.`, 409);
-        const c = await sbAdmin('/rest/v1/compras', { method: 'POST', body: { usuario: user.id, accesorio: acc, proveedor: 'stripe', importe_centimos: ACC_PRECIO.centimos, moneda: ACC_PRECIO.moneda }, headers: { prefer: 'return=representation' } });
+        const c = await sbAdmin('/rest/v1/compras', { method: 'POST', body: { usuario: user.id, accesorio: acc, proveedor: 'stripe', importe_centimos: precioAccesorio(acc).centimos, moneda: precioAccesorio(acc).moneda }, headers: { prefer: 'return=representation' } });
         const compra = Array.isArray(c.data) ? c.data[0] : null;
         if (!c.ok || !compra) return fail(res, 'supabase', c.status === 400 || c.status === 404 ? 'La tienda de accesorios todavía no está preparada en la base de datos (supabase.sql).' : 'No se ha podido preparar la compra. Inténtalo otra vez.', 502);
         let ses;
         try {
           ses = await stripe.crearPago(STRIPE_KEY, { compraId: compra.id, usuarioId: user.id, email: user.email, accesorio: acc, titulo: `Accesorio: ${ACCESORIOS[acc]}`,
-            importe: ACC_PRECIO.centimos, moneda: ACC_PRECIO.moneda, volver: appUrl(req) });
+            importe: precioAccesorio(acc).centimos, moneda: precioAccesorio(acc).moneda, volver: appUrl(req) });
         } catch (e) {
           await marcarCompra(compra.id, 'fallida');
           console.error('Stripe:', e?.detalle || e?.mensaje || e);

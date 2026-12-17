@@ -18,7 +18,6 @@ Lista viva de lo que hemos decidido dejar para el futuro. Se va actualizando cad
 - **Pagos con Stripe.** El código de la tienda (mascotas y accesorios a 0,50 €) y Supabase ya están listos. Falta poner
   `STRIPE_SECRET_KEY` y `STRIPE_WEBHOOK_SECRET` en Render y el webhook en Stripe
   (`https://canelita-dgi6.onrender.com/api/tienda/webhook`), y hacer una compra de prueba con una cuenta normal.
-- **Cuidado para todos.** Energía, cariño, comer y mimos están solo para legacy. Abrirlo al resto cuando esté probado.
 - **Chihuahua en Blender.** Baja 3–4 cm por debajo del suelo en algunas posturas. La web lo corrige; lo limpio sería
   pasarle el mismo arreglo que al león (`blender/perros/leon_suelo.py`).
 
@@ -39,7 +38,21 @@ Lista viva de lo que hemos decidido dejar para el futuro. Se va actualizando cad
 - Resumen del día contado por la mascota (tiempo en rango), sin juzgar.
 - Tutorial de bienvenida la primera vez.
 - Decorado y color de fondo.
-- Más mascotas: gato, conejo, zorro, ajolote, tortuga (cuatro patas); osito, pollito, búho, dinosaurio (rechonchos).
+- **Primera tanda, en marcha (17 dic):** ajolote, pulpo, tiburón y T-rex. Los cuatro se piden a Meshy solo como modelo
+  (prompts en la guía «Cómo hacer una mascota», sección «Primera tanda»); huesos y animaciones propias en Blender (nadar,
+  flotar, menear cola, branquias o tentáculos). El tiburón y el pulpo van flotando, sin apoyarse en el suelo.
+- Más mascotas: gatos, conejo, zorro, tortuga (cuatro patas); osito, panda (por separado), pollito, búho (rechonchos).
+  - Los gatos son los 3–4 gatos de Blanca, una amiga: uno por gato, a partir de sus fotos.
+- **Siguientes animales (pedidos, 17 dic):** mono, delfín, unicornio, grifo y pulpo.
+  - El mono es bípedo: rig «Humanoide», como el pingüino.
+  - El delfín y el pulpo no tienen patas: no pueden sentarse ni andar como los demás. Les harán falta animaciones propias
+    (nadar, flotar, dar saltitos en el agua, mover los tentáculos) y quizá su propio sitio en el cuello para los accesorios.
+  - El unicornio y el grifo traen cuerno y alas propios: habrá que ocultar los accesorios que choquen con ellos
+    (cuerno de unicornio, gorros altos, alas de ángel y de murciélago).
+  - Cada uno, al terminarlo en Blender, pasa por el ajuste de accesorios (`blender/ajuste`). Hasta entonces la web no le
+    ofrece accesorios.
+- **Animales prehistóricos:** dinosaurio rex bebé, triceratops, estegosaurio, diplodocus, pterodáctilo, mamut, tigre dientes de sable, dodo.
+- **Animales de fantasía:** dragón, unicornio, grifo, fénix, kitsune (zorro de nueve colas), pegaso, yeti, monstruo del lago, slime. Podrían tener accesorios propios (alas, cuernos) y salir como colección especial.
   Peces y animales sin patas, más adelante.
 
 ## Accesorios bloqueados (16 dic)
@@ -58,8 +71,61 @@ Lista viva de lo que hemos decidido dejar para el futuro. Se va actualizando cad
 
 ## Tienda de accesorios (16 dic, tarde)
 
-- Admin y legacy tienen todos los accesorios. Los demás los desbloquean de uno en uno por 0,50 € (precio en `ACC_PRECIO`, `servidor/server.mjs`; es el mínimo que deja cobrar Stripe). Sin desbloquear se los pueden probar, pero no se guardan.
+- Admin y legacy tienen todos los accesorios. Los demás los desbloquean de uno en uno según su categoría (17 dic): básico 0,50 €, animado 1 € y especial 2 € (`ACC_ANIMADO`, `ACC_ESPECIAL` y `ACC_PRECIOS` en `servidor/server.mjs`; 0,50 € es el mínimo que deja cobrar Stripe). Sin desbloquear se los pueden probar, pero no se guardan.
 - El servidor ya no guarda accesorios que la cuenta no tenga.
 - Supabase ya está preparado (16 dic). Solo falta activar Stripe (ver arriba).
 - Cuenta con la comisión de Stripe: de cada 0,50 € se queda aproximadamente la mitad. Si no compensa, vender lotes o usar una moneda del juego.
 - La lista de accesorios está repetida en la web (`WEAR`) y en el servidor (`ACCESORIOS`): al añadir uno hay que ponerlo en los dos sitios.
+
+## Accesorios con movimiento (16 dic, noche)
+
+- Ya hay 74 accesorios. Los nuevos: crestas de dino, cuernos de dragón, antenas de alien, magdalena con vela, gorro de tiburón, arcoíris, cresta punk, nubecita con lluvia, corona de flores, cuernitos; gafas 2027, visor, buceo, bigote; alas de ángel, alas de murciélago, capa, flotador de patito, luces de Navidad y collar de pinchos.
+- Las piezas que se mueven son piezas hijas en Blender (`p.hijo("tipo", pivote)` en `accesorios.py`): gira, muelle, cuelga, aletea, flota, brilla, llama, barre y gota. La web las anima en `wearAnimate` (`cliente/index.html`). Lo demás va quieto.
+- Todos revisados en las 4 mascotas sentadas, y en movimiento (vuelta, festejo, olfatear, estirarse, sacudirse, mareado, bostezo) con varias combinaciones.
+- En el león, las alas y la capa se ven menos de frente porque la melena las tapa; desde atrás se ven enteras.
+
+## Ajuste fino de los accesorios (16 dic, noche)
+
+- Revisados los 74 en las 4 mascotas de frente y de tres cuartos. Cambios: las gafas se curvan hacia atrás por los lados (se pegan a la cara); en los perros, los sombreros de ala ancha van más pequeños para no atravesar las orejas; en el pingüino, los collares son más anchos para no hundirse en el cuerpo; alas y capa más pegadas a la espalda; la capa cae hacia el suelo (tipo «tela»).
+- En el perro negro, las gafas negras pasan a montura plateada y el parche a granate, para que se vean.
+- Sigue sin ser perfecto en vistas muy de lado (en la vuelta): alguna gafa puede rozar la mejilla del perro negro.
+- Comer y cariño ya están para todos los usuarios.
+
+## Mascotas hechas con Meshy de pago: qué hacer al montarlas en Blender (17 dic)
+
+- Meshy (cuenta martinezponce.contact, de pago) hace solo la figura: forma y textura, sin esqueleto. Se generan por lotes y se descargan todas al final con nombre `[animal]_pro.glb` (Descargas → carpeta `nuevosMeshy`).
+- **Los 4 rehechos** (león, chihuahua, perro negro y pingüino): a cada malla nueva se le pasa el esqueleto, las 19 animaciones, los párpados y los anclajes del modelo antiguo (transferir pesos), para no perder nada ni el ajuste de los accesorios.
+  - León: hocico a crema cálido (sale gris), quitar o suavizar las líneas blancas de los ojos y las cejas, redondear el mechón en pico de la frente.
+  - Perro negro: negro carbón con brillos grises suaves en vez de negro puro; resaltar o repintar ojos marrones y nariz.
+  - Cuando estén los 4 sustituidos, quitar el aviso «Mascotas 3D creadas con Meshy AI (CC BY 4.0)» de la web (lo hecho con plan de pago es privado; no publicar nada en la comunidad de Meshy).
+- **Animación del pelo y partes blandas**, como la melena del león (huesos propios que se mueven al andar o sacudirse): crin y cola del unicornio, branquias del ajolote, tentáculos del pulpo, orejas del conejo, cola del zorro, alas del grifo y del dragón (aleteo), aletas del tiburón y del delfín. Cada animal, con todas sus animaciones (sentado, contento, mareado, dormido…).
+- **Cara viva en todos**, como ahora: párpados que parpadean y se cierran al dormir (huesos `lid`/`lidTilt` y su ajuste `lid`/`calm` en `MASCOTS`), boca que se abre (bostezo, festejo), orejas y cola que reaccionan. En los rehechos se reaprovechan; en los nuevos se crean (en el pulpo, tiburón y delfín, sin orejas: aletas o tentáculos).
+- **Cambiar el color de una parte entera** sin perder dibujos ni sombras (p. ej. el caparazón de la tortuga de marrón a azul, la crin del unicornio).
+- Idea para vender: **versiones de color** de un mismo animal (tortuga azul, zorro ártico blanco…), como extra igual que los accesorios.
+- Lotes de Meshy (5 a 14, unos 40 animales más: fantasía, prehistóricos, comunes, acuáticos y los gatos de Blanca): lista, criterio del mínimo de animaciones y prompts en la guía «Cómo hacer una mascota», sección «Todos los lotes de Meshy».
+
+## Acuáticos sin suelo: las mismas 19 animaciones, a su estilo (17 dic)
+
+Pulpo, tiburón, delfín, foca, ballena y monstruo del lago no se apoyan en el suelo (el slime sí: va por el suelo dando botes, con variantes propias pero sin flotar). En la app NO se ve agua: flotan en el aire sobre el mismo fondo de siempre, sin suelo ni sombra de suelo. Tienen que tener las mismas 19 animaciones que el resto (la app pide cada una en su momento), pero cada una como la haría ese animal:
+
+| Animación de siempre | Variante acuática |
+| --- | --- |
+| Sentado (reposo) | Flotar tranquilo en el sitio, subiendo y bajando un poco |
+| De pie | Nadar suave sin avanzar, moviendo cola o aletas |
+| Sentarse / levantarse / tumbarse / despertar (transiciones) | Bajar o subir despacio flotando, girarse a ponerse de lado o boca arriba |
+| Dormido | Flotar boca arriba (o de lado) con los ojos cerrados, meciéndose |
+| Bostezo | Bostezo con la boca bien abierta, aletas que se estiran |
+| Estirarse | Estirar aletas, cola o tentáculos a la vez |
+| Olfatear | Mirar a los lados moviendo el morro, acercarse a algo |
+| Sacudirse | Sacudida rápida de cola o de cuerpo |
+| Festejo | Salto hacia arriba con voltereta |
+| Alerta | Parar en seco y levantar la cabeza |
+| Inquieto | Nadar en círculos cortos |
+| Mareado | Girar en espiral con las estrellas |
+| Decaído | Hundirse un poco, aletas o tentáculos caídos |
+| Quieto | Flotar casi sin moverse |
+| Vuelta | Voltereta en el aire |
+| Dar la pata | Saludar con una aleta o un tentáculo |
+
+- Mismos nombres de clip (`canelita_sentado`, `canelita_dormido`…) para que la web no cambie su lógica: solo cambia cómo se ve.
+- En la web: estos animales flotan en el aire, sin agua, sin suelo y sin sombra de suelo, con un leve vaivén siempre, y los accesorios de cuello se ajustan a su cuerpo (sin cuello).
