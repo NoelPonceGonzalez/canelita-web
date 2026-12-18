@@ -129,3 +129,19 @@ Pulpo, tiburón, delfín, foca, ballena y monstruo del lago no se apoyan en el s
 
 - Mismos nombres de clip (`canelita_sentado`, `canelita_dormido`…) para que la web no cambie su lógica: solo cambia cómo se ve.
 - En la web: estos animales flotan en el aire, sin agua, sin suelo y sin sombra de suelo, con un leve vaivén siempre, y los accesorios de cuello se ajustan a su cuerpo (sin cuello).
+
+## Accesorios con Meshy (idea, 17 dic; después de montar los animales)
+
+- Gorros, gafas y collares sencillos siguen hechos en Blender (`accesorios.py`): ligeros, con piezas que se mueven y ajuste automático.
+- Prueba: 3 o 4 accesorios «especiales» hechos en Meshy (coronas, cascos, sombreros con forma, mochilas) para ver si dan un toque extra. En Meshy: generarlos solos, fondo blanco, low poly, colores lisos estilo vinilo. En Blender: aligerarlos, centrarlos en su anclaje, separar las piezas que se mueven. Compararlos con los de Blender lado a lado y ver cuánto pesan (si pesan mucho, la web los carga uno a uno al probarlos).
+- Lo más importante, venga de donde venga: cómo se aplica a cada animal. Todo accesorio pasa el ajuste de `blender/ajuste` (gorro apoyado, collar al cuello real, colgantes y alas sin meterse) y se revisa en varias posturas (sentado, de pie, tumbado, festejo) sin traspasar el cuerpo. Si no lo pasa en un animal, no se le ofrece a ese animal.
+- Ropa de cuerpo entero (camiseta, chaleco, disfraz): hecha a partir de la piel de cada animal en Blender (copiar el tronco, engordarlo un poco), con su mismo esqueleto: así encaja a medida y no traspasa en ninguna animación.
+- Lista por animal de los accesorios que no tienen sentido (cuerno en el unicornio, alas en grifo y dragón, gorros altos en el triceratops…): el probador no se los ofrece.
+- **Regla (17 dic):** cada accesorio se ajusta primero a cada animal en Blender (talla, altura, giro, versión aro para los sin cuello). Solo si aun así no queda bien, se marca en `WEAR_NO` como no apto.
+- **Ya hecho (17 dic):** `WEAR_NO` en `cliente/index.html` (por mascota, «sitio_accesorio»). El accesorio sale gris con señal de prohibido; al elegirlo, la mascota se ve borrosa con «Este accesorio no es apto para [nombre]. Lo sentimos…», no se le pone y no se puede comprar desde ella. Hoy está vacío: se rellena al montar cada animal nuevo.
+- **Nunca vender algo que no se pueda poner** (las compras son por cuenta, no por mascota):
+  - Primero se intenta que todo accesorio valga para casi todos los animales: excluir es el último recurso y solo donde no tiene sentido (el cuerno en el unicornio).
+  - En el probador, cada accesorio dice a qué mascotas le queda («Le queda a: …»). Si a la mascota elegida no le queda, se puede ver en otra pero no se compra desde ahí.
+  - El botón de comprar solo sale si le queda al menos a una mascota que la cuenta ya tenga desbloqueada. Si no, «Todavía no le queda a ninguna de tus mascotas» y no se cobra.
+  - El servidor lo comprueba también al comprar (la lista de compatibilidad vive en el servidor, como los precios).
+  - Si en el futuro se quitara un accesorio a un animal, quien lo compró lo sigue pudiendo usar en otro; si no le queda a ninguno de los suyos, se le devuelve.

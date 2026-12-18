@@ -321,6 +321,27 @@
   .dock-arrow:disabled { opacity:.25; }
   @media (hover:hover) and (pointer:fine) { .dock-arrow { display:flex; } .dock-arrow:hover:not(:disabled) { background:var(--fill); color:var(--ink); } .dock-track { cursor:grab; } }
   @media (max-height:640px) { .coll-head h2 { font-size:24px; } .coll-cta { height:46px; margin-top:12px; } .coll-seg { margin-top:8px; } }
+  /* colección en horizontal: textos, botón y carrusel a la izquierda; la mascota a la derecha a toda la altura */
+  @media (orientation:landscape) and (max-height:520px) {
+    .coll { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto auto 1fr; }
+    .coll > * { grid-column:1; }
+    .coll-grab { grid-row:1; justify-self:center; }
+    .coll-top { grid-row:2; } .coll-head { grid-row:3; } .coll-info { grid-row:4; align-self:start; }
+    .coll-stage { grid-column:2; grid-row:1 / -1; min-height:0; }
+    .coll-dock { right:50%; }
+    .coll.wearing .coll-info { align-self:end; }
+    .coll.wearing .coll-head { display:none; }   /* en el probador no cabe el nombre: se ve la mascota al lado */
+  }
+  /* colección en pantallas bajas: que el carrusel de mascotas no se monte encima del botón */
+  @media (max-height:700px) {
+    .coll-head { padding-top:4px; } .coll-head p { font-size:13px; line-height:1.35; }
+    .coll-stage { min-height:150px; }
+    .coll-dock { bottom:calc(4px + env(safe-area-inset-bottom)); }
+    .dock-track { gap:14px; padding:10px calc(50% - 31px) 12px; }
+    .dock-item { width:62px; height:62px; }
+    .coll-info { padding-bottom:calc(98px + env(safe-area-inset-bottom)); }
+    .coll-cta { margin-top:8px; }
+  }
   @media (prefers-reduced-motion: reduce) { .coll, .coll-prog i, .dock-item { transition:none; } .coll-stage.party .coll-glow { animation:none; } }
   /* elegir mascota: botón con su carita en la cabecera y una ventana con las cuatro */
   .tool.pet { padding:0 9px 0 3px; gap:3px; }
@@ -456,6 +477,33 @@
   .care { display:flex; align-items:center; gap:10px; width:max-content; margin:0 auto 12px; padding:6px 6px 6px 10px; border-radius:999px;
           background:#fff; box-shadow:0 8px 26px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04); }
   .care[hidden] { display:none; }
+  /* pantallas bajas (iPhone SE, móviles con barra del navegador): menos aire arriba y abajo, más sitio para la mascota */
+  /* móvil en horizontal: el número a la izquierda y la mascota a la derecha, a toda la altura */
+  @media (orientation:landscape) and (max-height:520px) {
+    body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 1fr auto auto auto auto; }
+    body > * { grid-column:1; }
+    header { grid-column:1 / -1; grid-row:1; }
+    .reading { grid-row:2; align-self:center; }
+    .stage { grid-column:2; grid-row:2 / 7; }
+    .care { grid-row:3; } .captions { grid-row:4; } .install { grid-row:5; } .legal { grid-row:6; }
+  }
+  @media (max-height:700px) {
+    .reading { padding-top:6px; }
+    .num { font-size:clamp(56px, 13vh, 96px); }
+    .unit { margin-top:2px; }
+    .meta { margin-top:8px; padding:5px 13px 5px 10px; }
+    .gauge { margin-top:10px; }
+    .time { margin-top:6px; }
+    .care { margin-bottom:6px; padding:4px 4px 4px 8px; gap:8px; }
+    .care .ring { width:34px; height:34px; }
+    .care .ring > i { -webkit-mask:radial-gradient(circle, transparent 11px, #000 12px); mask:radial-gradient(circle, transparent 11px, #000 12px); }
+    .care .feed { width:40px; height:40px; }
+    .captions { padding-bottom:4px; }
+    .bubble { font-size:14px; }
+    .install { padding-top:2px; }
+    .install button { height:36px; padding:0 14px; font-size:13px; }
+    .legal { padding:2px 22px 6px; font-size:10px; }
+  }
   .care .ring { --p:0; --c:#e07b39; position:relative; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; transition:--p .7s cubic-bezier(.2,.8,.2,1); }
   .care .ring > i { position:absolute; inset:0; border-radius:50%;
                     background:conic-gradient(var(--c) calc(var(--p) * 1%), #ececef 0); -webkit-mask:radial-gradient(circle, transparent 14px, #000 15px); mask:radial-gradient(circle, transparent 14px, #000 15px); }
@@ -489,15 +537,22 @@
   .wear-name { display:flex; align-items:center; justify-content:center; gap:6px; min-height:24px; margin:-2px 0 -6px; font-size:18px; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
   .wear-name.locked::before { content:''; width:16px; height:16px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238e8e93' fill-rule='evenodd'%3E%3Cpath d='M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z'/%3E%3C/svg%3E") center/contain no-repeat; }
   .wear-name.swap { animation:wearName .28s cubic-bezier(.2,.8,.2,1); }
-  /* categoría del accesorio: animado (morado) y especial (dorado); los básicos no llevan nada */
+  /* rareza del accesorio: etiqueta encima del nombre y circulito en la miniatura (ver colores abajo) */
   .wear-cat { align-self:center; margin:8px 0 -8px; padding:3px 10px 3px 8px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.01em; display:inline-flex; align-items:center; gap:5px; }
   .wear-cat[hidden] { display:none; }
   .wear-cat::before { content:''; width:12px; height:12px; background:currentColor; -webkit-mask:var(--ico) center/contain no-repeat; mask:var(--ico) center/contain no-repeat; }
-  .wear-cat.animado { color:#6c4cf1; background:#efeaff; --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E"); }
-  .wear-cat.especial { color:#a86a00; background:#fff3d6; --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E"); }
-  .wear-items button.cat-animado::before, .wear-items button.cat-especial::before { content:''; position:absolute; left:-2px; top:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; z-index:1; }
-  .wear-items button.cat-animado::before { background:#7b5cff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E") center/10px no-repeat; }
-  .wear-items button.cat-especial::before { background:linear-gradient(135deg,#ffcf4a,#f0a000); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E"), linear-gradient(135deg,#ffcf4a,#f0a000); background-position:center; background-size:11px, cover; background-repeat:no-repeat; }
+  /* rarezas (por dentro siguen llamándose basico / animado / especial, como en el servidor):
+     Común = azul · Especial = naranja · Único = multicolor tornasolado, como una mancha de gasolina */
+  .wear-cat.basico { color:#1f66d1; background:#e6f0ff; --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3C/svg%3E"); }
+  .wear-cat.animado { color:#c85a00; background:#ffeedd; --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E"); }
+  .wear-cat.especial { color:#fff; background:linear-gradient(115deg,#ff4fd8,#7a5cff 22%,#22c3ff 42%,#3ff2a5 60%,#ffe14d 78%,#ff7a3d); background-size:220% 100%; animation:gasoil 4s linear infinite; text-shadow:0 1px 2px rgba(0,0,0,.25); --ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E"); }
+  @keyframes gasoil { to { background-position:220% 0; } }
+  .wear-items button.cat-basico::before, .wear-items button.cat-animado::before, .wear-items button.cat-especial::before { content:''; position:absolute; left:-2px; top:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; z-index:1; }
+  .wear-items button.cat-basico::before { width:14px; height:14px; left:0; top:0; background:#2f7bea; }
+  .wear-items button.cat-animado::before { background:#ff8a1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z'/%3E%3C/svg%3E") center/10px no-repeat; }
+  .wear-items button.cat-especial::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M12 2.5l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.6l-6 3.3 1.3-6.7-5-4.7 6.8-.8z'/%3E%3C/svg%3E"), linear-gradient(115deg,#ff4fd8,#7a5cff 22%,#22c3ff 42%,#3ff2a5 60%,#ffe14d 78%,#ff7a3d); background-position:center; background-size:11px, cover; background-repeat:no-repeat; }
+  .wear-items button.cat-especial img { box-shadow:0 0 0 2px transparent; }
+  @media (prefers-reduced-motion: reduce) { .wear-cat.especial { animation:none; } }
   @keyframes wearName { from { opacity:0; transform:translateY(6px); } }
   .wear-items { width:100%; display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; padding:12px calc(50% - 38px) 14px;
                 -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
@@ -510,6 +565,14 @@
   .wear-items .none::before { content:''; position:absolute; inset:22px; border-radius:50%; border:2.5px solid #c4c4ca; background:linear-gradient(135deg, transparent 45%, #c4c4ca 45%, #c4c4ca 55%, transparent 55%); }
   .wear-items button.sel { transform:scale(1.08); opacity:1; background:#fff; box-shadow:0 0 0 3px #fff, 0 0 0 5.5px var(--ink), 0 10px 22px rgba(0,0,0,.16); }
   .wear-items button.locked::after { content:''; position:absolute; right:-2px; bottom:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; background:#8e8e93 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff' fill-rule='evenodd'%3E%3Cpath d='M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z'/%3E%3C/svg%3E") center/11px no-repeat; }
+  /* accesorio que no le queda a esta mascota: gris, con una señal de prohibido, y la mascota se ve borrosa con un aviso */
+  .wear-items button.noapto img { filter:grayscale(1); opacity:.45; }
+  .wear-items button.noapto::after { content:''; position:absolute; right:-2px; bottom:-2px; width:20px; height:20px; border-radius:50%; border:2px solid #fff; background:#d64545 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='7'/%3E%3Cpath d='M7 17L17 7'/%3E%3C/svg%3E") center/12px no-repeat; }
+  .coll-stage.noapto canvas { filter:blur(9px) saturate(.6); opacity:.75; }
+  .coll-noapto { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(80%, 300px); padding:16px 18px; border-radius:18px; background:rgba(255,255,255,.92); box-shadow:0 10px 30px rgba(0,0,0,.12); text-align:center; font-size:15px; line-height:1.35; color:var(--ink); z-index:2; }
+  .coll-noapto[hidden] { display:none; }
+  .coll-noapto b { display:block; font-size:16px; margin-bottom:4px; }
+  .coll-noapto span { display:block; font-size:13px; color:#6b6b70; margin-top:6px; }
   .wear-items button.worn::before { content:''; position:absolute; left:50%; bottom:-8px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:#22a55a; }
   @media (hover:hover) and (pointer:fine) { .wear-items { cursor:grab; } }
   @media (prefers-reduced-motion: reduce) { .wear-items button, .wear-name.swap { transition:none; animation:none; } }
@@ -596,6 +659,7 @@
     <div class="coll-glow" id="collGlow"></div>
     <canvas id="collCanvas" aria-label="Vista de la mascota. Arrastra para girarla."></canvas>
     <span class="coll-loading" id="collLoading" hidden></span>
+    <div class="coll-noapto" id="collNoapto" role="status" hidden></div>
   </div>
   <div class="coll-info">
     <button type="button" class="coll-cta" id="collCta"></button>
@@ -1536,18 +1600,67 @@ const MASCOTS = {                                  // lid: giro del párpado par
   negro:     { label: 'Perro negro', short: 'Negro', file: 'assets/negro_canelita.glb?v=3', lid: 1.18, calm: 0.28, head: 'head_02' },
   pinguino:  { label: 'Pingüino',    file: 'assets/pinguino_canelita.glb?v=4',  lid: 0.82, calm: 0.25, head: 'head_02' },
 };
+// Modo de prueba de las mascotas Pro de Meshy (solo en local y con ?pro en la dirección): usa los modelos de assets/_prueba
+// (los 4 de siempre rehechos y los nuevos) sin tocar los de la web. Cada nuevo va sobre el esqueleto de una mascota existente.
+const PRO_PRUEBA = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('pro');
+const PRO_IDS = new Set(), PRO_PLANT = {};
+// animales con el párpado en 4 pasos ya pintado (los que van pasando la revisión)
+// mascotas nuevas que ya se ven en la prueba (las demás siguen en preparación; el león, chihuahua, perro negro y pingüino
+// se quedan con su versión de siempre)
+const NUEVOS = { leonnuevo: 'León nuevo', chihuahuanuevo: 'Chihuahua nuevo', negronuevo: 'Perro negro nuevo', pinguinonuevo: 'Pingüino nuevo' };
+const CABEZA_NUEVA = {};                                   // los «nuevo» usan el esqueleto del antiguo: mismos huesos
+const PRO_ACTIVOS = new Set(['dodo', 'leonnuevo', 'chihuahuanuevo', 'negronuevo', 'pinguinonuevo', 'corgi', 'husky', 'conejo', 'cerdito']);
+const COMO_ANTIGUO = new Set(['leonnuevo', 'chihuahuanuevo', 'negronuevo', 'pinguinonuevo']);   // rehechos con el proceso de los antiguos: el suelo como el antiguo
+const PARPADO_MALLA = new Set([...COMO_ANTIGUO, 'dodo', 'corgi', 'husky', 'conejo', 'cerdito']);          // con párpados de malla de verdad: sin cambiar la textura de los ojos
+const AJUSTES_PRO = { dodo: { lid: 2.0, sinSentarse: true }, corgi: { lid: 2.0, head: 'head' }, husky: { lid: 2.0, head: 'head_02' }, conejo: { lid: 2.0, head: 'head_02' }, cerdito: { lid: 2.0, head: 'head_01' } };   // el dodo descansa de pie (solo se tumba para dormir)
+const PASOS4 = new Set(['leon', 'leonnuevo', 'chihuahuanuevo', 'negronuevo', 'pinguinonuevo', 'dodo', 'capibara', 'corgi', 'husky', 'kitsune', 'mapache', 'cerdito', 'oveja', 'cervatillo', 'poni', 'erizo', 'dientesdesable', 'conejo', 'hamster', 'elefante', 'mamut', 'triceratops', 'estegosaurio', 'anquilosaurio', 'braquiosaurio', 'unicornio', 'grifo', 'pegaso', 'dragon', 'tortuga', 'ajolote', 'nutria']);
+if (PRO_PRUEBA) {
+  const P = { leon: [2.23, 0.43, 'head_02'], chihuahua: [1.36, 0.28, 'head_03'], negro: [1.18, 0.28, 'head_02'], pinguino: [0.82, 0.25, 'head_02'] };
+  const L = { leon: 'leon', chihuahua: 'chihuahua', negro: 'negro', pinguino: 'pinguino', leonnuevo: 'leon', chihuahuanuevo: 'chihuahua', negronuevo: 'negro', pinguinonuevo: 'pinguino' };   // leonnuevo: el león con rig y animaciones propias (el de siempre se queda)
+  for (const a of ['corgi', 'husky', 'kitsune', 'mapache', 'capibara', 'cerdito', 'oveja', 'cervatillo', 'poni', 'erizo', 'dientesdesable', 'conejo', 'hamster',
+                   'elefante', 'mamut', 'triceratops', 'estegosaurio', 'anquilosaurio', 'braquiosaurio', 'unicornio', 'grifo', 'pegaso', 'dragon', 'tortuga', 'ajolote', 'nutria']) L[a] = 'chihuahua';
+  for (const a of ['osito', 'panda', 'koala', 'perezoso', 'yeti', 'mono', 'buho', 'pollito', 'dodo', 'rana', 'pato', 'trex', 'fenix', 'pterodactilo']) L[a] = 'pinguino';
+  P.agua = [1.2, 0.3, 'head_02'];
+  for (const a of ['tiburon', 'delfin', 'ballena', 'foca', 'monstruolago', 'pulpo']) L[a] = 'agua';
+  const v = Date.now();
+  for (const [id, t] of Object.entries(L)) {
+    if (!PRO_ACTIVOS.has(id)) continue;                 // de momento solo los que ya tienen el visto bueno
+    const m = MASCOTS[id] || (MASCOTS[id] = { label: NUEVOS[id] || id[0].toUpperCase() + id.slice(1), lid: P[t][0], calm: P[t][1], head: P[t][2] });
+    m.file = `assets/_prueba/${id}.glb?v=${v}`;
+    Object.assign(m, AJUSTES_PRO[id] || {});
+    if (PARPADO_MALLA.has(id)) { PRO_PLANT[id] = t; PRO_IDS.add(id); continue; }
+    m.ojos = { medio: `assets/_prueba/${id}_ojos_medio.webp?v=${v}`, cerrado: `assets/_prueba/${id}_ojos_cerrado.webp?v=${v}` };
+    if (PASOS4.has(id)) m.ojos.pasos = [25, 50, 75, 100].map(p => `assets/_prueba/${id}_ojos_p${p}.webp?v=${v}`);   // los revisados uno a uno: párpado en 4 pasos
+    if (CABEZA_NUEVA[id]) m.head = CABEZA_NUEVA[id];     // el rig de Meshy llama distinto al hueso de la cabeza
+    PRO_PLANT[id] = t === 'agua' ? 'chihuahua' : t;
+    if (t === 'agua') m.flota = true;                    // flota en el aire: sin sombra en el suelo
+    PRO_IDS.add(id);
+  }
+}
 // Nombre propio y personalidad de cada una (la cuenta los trae del catálogo «mascotas»; esto es por si no hay servidor).
 const PET_INFO = {
   leon:      { apodo: 'Noel',    personalidad: 'Valiente y protector. Siempre a tu lado.' },
   chihuahua: { apodo: 'Morgana', personalidad: 'Pequeña, nerviosa y llena de energía.' },
   negro:     { apodo: 'Black',   personalidad: 'Tranquilo y leal. Nada le quita la calma.' },
   pinguino:  { apodo: 'Pablo',   personalidad: 'Elegante y curioso, siempre de etiqueta.' },
+  // los rehechos (Pro) son los mismos de siempre: mismo nombre
+  leonnuevo:      { apodo: 'Noel',    personalidad: 'Valiente y protector. Siempre a tu lado.' },
+  chihuahuanuevo: { apodo: 'Morgana', personalidad: 'Pequeña, nerviosa y llena de energía.' },
+  negronuevo:     { apodo: 'Black',   personalidad: 'Tranquilo y leal. Nada le quita la calma.' },
+  pinguinonuevo:  { apodo: 'Pablo',   personalidad: 'Elegante y curioso, siempre de etiqueta.' },
+  // los nuevos
+  dodo:    { apodo: 'Bartolo',   personalidad: 'Despistado y feliz. No sabe volar, pero lo sigue intentando.' },
+  corgi:   { apodo: 'Tostada',   personalidad: 'Patitas cortas y culete contento: lo menea todo.' },
+  husky:   { apodo: 'Dramitas',  personalidad: 'Aúlla, protesta y te lo cuenta todo. Muy hablador.' },
+  conejo:  { apodo: 'Zanahorio', personalidad: 'Curioso y saltarín. Cuando está contento, brinca.' },
+  cerdito: { apodo: 'Bellota',   personalidad: 'Glotón y cariñoso. Olisquea todo lo que pilla.' },
 };
 const DEFAULT_MASCOT = 'leon';                     // la de quien entra por primera vez
 let mascotId = store.get('canelitaMascota', DEFAULT_MASCOT);
 if (!MASCOTS[mascotId]) mascotId = DEFAULT_MASCOT;
 const canvas = $('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+canvas.addEventListener('webglcontextrestored', () => { if (typeof loadMascot === 'function') loadMascot(mascotId); });   // si el navegador tiró el 3D (falta de memoria), se vuelve a cargar la mascota
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
@@ -1577,9 +1690,17 @@ const stars = new THREE.Group(); stars.scale.setScalar(0); scene.add(stars);
 const pet = new THREE.Group(); pet.scale.setScalar(K); scene.add(pet);
 let mixer = null, clips = {}, bone = {}, loaded = false, model = null;
 let LID_CLOSED = MASCOTS[mascotId].lid;          // giro del hueso del párpado para cerrar del todo (depende de la mascota)
-let lids = [], lidRest = [], lid = 0, blinkAt = 3, blinkEnd = 0;
+let lids = [], lidRest = [], lidMesh = [], eyeMain = null, lid = 0, blinkAt = 3, blinkEnd = 0;
 const samples = [];                              // puntos repartidos por el cuerpo, para calcular la sombra
 
+// Libera de la tarjeta gráfica una mascota que ya no se usa (malla, texturas y las de los ojos). Sin esto, al mirar
+// muchas en la colección se llena la memoria del móvil, el navegador tira el 3D y la pantalla principal se queda en blanco.
+function freePet(root, eyes) {
+  const own = root.userData.own || [];
+  if (!root.userData.own) root.traverse(o => { if (o.isMesh) own.push(o); });
+  for (const o of own) { o.geometry.dispose(); for (const k of ['map', 'normalMap']) o.material[k] && o.material[k].dispose(); o.material.dispose(); }
+  if (eyes) eyes.maps.forEach(t => t && t.dispose());
+}
 function loadModel(file, done) {
   new GLTFLoader().load(file, done, undefined, () => {
     $('notice').textContent = 'No se ha podido cargar la mascota. Revisa la conexión y vuelve a abrir la página.';
@@ -1594,21 +1715,21 @@ function loadMascot(id) {
     if (seq !== loadSeq) return;                                   // se eligió otra mientras cargaba
     if (model) {                                                   // quitar la mascota anterior y dejar el reproductor a cero
       loaded = false; mixer.stopAllAction(); pet.remove(model);
-      model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const k of ['map', 'normalMap']) o.material[k] && o.material[k].dispose(); o.material.dispose(); } });
+      freePet(model, eyeMain);
       bone = {}; clips = {}; samples.length = 0; updateShadow.pts = null; updateShadow.ys = null; touched.clear();
-      action = null; queue = []; stepEnd = Infinity; posture = 'sit'; curName = null; onMain = false; sh.ok = false; centred = false; pet.position.set(0, 0, 0);
+      action = null; queue = []; stepEnd = Infinity; posture = 'sit'; curName = null; onMain = false; sh.ok = false; sh.suelo = {}; centred = false; pet.position.set(0, 0, 0);
     }
     mascotId = id; LID_CLOSED = cfg.lid; petButtons(id, false);
-    model = gltf.scene; pet.add(model);
+    model = gltf.scene; pet.add(model); model.userData.own = []; model.traverse(o => { if (o.isMesh) model.userData.own.push(o); });
     model.traverse(o => {
       if (o.isBone) bone[o.name] = o;
       if (o.isMesh) o.frustumCulled = false;
-      if (o.isSkinnedMesh && o.material.name !== 'Parpado') { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 23) samples.push({ mesh: o, i }); }
+      if (o.isSkinnedMesh && !/^(Parpado|Pestanas)/.test(o.material.name)) { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 23) samples.push({ mesh: o, i }); }
     });
     mixer = new THREE.AnimationMixer(model);
     for (const c of gltf.animations) clips[c.name] = c;
     lids = [bone.lidL, bone.lidR].filter(Boolean);                 // un hueso por párpado; en reposo está abierto
-    lidRest = lids.map(b => b.quaternion.clone());
+    lidRest = lids.map(b => b.quaternion.clone()); lidMesh = lidMorphs(model); eyeMain = eyeTex(model, cfg);
     if (extrasOn) { wearMain = wearAnchors(model); dress(wearMain, id); }
     loaded = true;
   });
@@ -1636,13 +1757,14 @@ function paintDemo() {
 }
 // Sin cuenta (copia sin servidor) se pueden usar todas; con cuenta, las que el servidor diga.
 function petUnlocked(id) {
+  if (PRO_IDS.has(id)) return true;                    // modo de prueba (?pro en local): todas abiertas para probarlas y vestirlas
   if (!accountMode() || !cuenta) return true;
   if (testLocked(id)) return false;
   const m = cuenta.mascotas.find(x => x.id === id);
   return !!(m && m.desbloqueada);
 }
-// Los ajustes (rangos, animaciones a mano, cuenta) son solo para legacy; en las copias sin cuentas los ve cualquiera.
-const canSettings = () => !authOn || !!(auth && cuenta && cuenta.rol === 'legacy');
+// Los ajustes (rangos, animaciones a mano, cuenta) son para admin y legacy (lo tienen todo); en las copias sin cuentas los ve cualquiera.
+const canSettings = () => !authOn || !!(auth && isAdmin());
 function paintRole() { if (extrasOn) { setTimeout(careTick, 0); pushBoot(); } $('accRole').hidden = !isAdmin(); $('adminBar').hidden = !isAdmin(); $('btnRanges').hidden = !canSettings(); paintDemo(); }
 // Botón de la cabecera: la carita de la mascota activa; abre la colección. La elección va con la cuenta
 // (perfiles.mascota); en el dispositivo solo se guarda una copia para enseñarla al abrir sin esperar a la red.
@@ -1665,7 +1787,7 @@ const money = p => p ? new Intl.NumberFormat('es-ES', { style: 'currency', curre
 
 /* ---------- colección ---------- */
 let collOpen = false, collSel = null, collCat = 'all', collMsgTimer = 0;
-const petIds = () => Object.keys(MASCOTS).filter(id => !(accountMode() && cuenta) || cuenta.mascotas.some(m => m.id === id));
+const petIds = () => Object.keys(MASCOTS).filter(id => !(accountMode() && cuenta) || cuenta.mascotas.some(m => m.id === id) || PRO_IDS.has(id));
 function openCollection() {
   if (collOpen) return;
   collOpen = true; collSel = mascotId; collCat = 'all';
@@ -1677,7 +1799,7 @@ function openCollection() {
 }
 function closeCollection(fromHistory) {
   if (!collOpen) return;
-  collOpen = false; pv.run = false; $('coll').classList.remove('show'); if (extrasOn) wearMode(false);
+  collOpen = false; pv.run = false; $('coll').classList.remove('show'); if (extrasOn) wearMode(false); pvTrim(1);
   setTimeout(() => { if (!collOpen) $('coll').hidden = true; }, 320);
   if (!fromHistory) { try { if (history.state && history.state.coleccion) history.back(); } catch {} }
   $('btnPet').focus();
@@ -1925,6 +2047,8 @@ function initPreview() {
   canvas.addEventListener('pointermove', e => { if (pv.drag) pv.rotTarget = pv.drag.rot + (e.clientX - pv.drag.x) * 0.012; });
   const up = () => { pv.drag = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 }
+// la cámara sube un poco (pv.lift) cuando lo de la cabeza necesita sitio: la mascota baja en vez de encogerse
+function pvAim() { const l = pv.lift || 0; pv.camera.position.set(0, PET_H * 0.62 + l, pv.d); pv.camera.lookAt(0, PET_H * 0.47 + l, 0); }
 function pvResize() {
   const c = $('collCanvas'), w = c.clientWidth, h = c.clientHeight;
   if (!w || !h) return;
@@ -1934,7 +2058,16 @@ function pvResize() {
   pv.camera.aspect = w / h;
   const half = Math.tan(THREE.MathUtils.degToRad(pv.camera.fov / 2));
   const d = Math.max(PET_H * 1.3 / (2 * half), PET_H * 1.5 / (2 * half * pv.camera.aspect));   // aire para colas y orejas al girar
-  pv.camera.position.set(0, PET_H * 0.62, d); pv.camera.lookAt(0, PET_H * 0.47, 0); pv.camera.updateProjectionMatrix();
+  pv.d = d; pvAim(); pv.camera.updateProjectionMatrix();
+}
+// la colección guarda solo las últimas mascotas vistas; las demás se sueltan de la memoria
+function pvTrim(max) {
+  const ids = Object.keys(pv.cache);
+  for (const id of ids) {
+    if (Object.keys(pv.cache).length <= max) break;
+    if (id === pv.id) continue;
+    const e = pv.cache[id]; delete pv.cache[id]; e.mixer.stopAllAction(); freePet(e.gltf.scene, e.eyes);
+  }
 }
 function loadPreview(id, greet) {
   const seq = ++pv.seq;
@@ -1954,12 +2087,12 @@ function loadPreview(id, greet) {
   $('collLoading').hidden = false;
   new GLTFLoader().load(MASCOTS[id].file, gltf => {
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
-    gltf.scene.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+    gltf.scene.userData.own = []; gltf.scene.traverse(o => { if (o.isMesh) { o.frustumCulled = false; gltf.scene.userData.own.push(o); } });
     const pts = [];                                             // puntos del cuerpo para centrarla y apoyarla (como la sombra de la pantalla principal)
-    gltf.scene.traverse(o => { if (o.isSkinnedMesh && o.material.name !== 'Parpado') { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 17) pts.push({ mesh: o, i }); } });
+    gltf.scene.traverse(o => { if (o.isSkinnedMesh && !/^(Parpado|Pestanas)/.test(o.material.name)) { const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 17) pts.push({ mesh: o, i }); } });
     const pl = []; gltf.scene.traverse(o => { if (o.isBone && (o.name === 'lidL' || o.name === 'lidR')) pl.push({ b: o, rest: o.quaternion.clone(), was: null }); });
-    pv.cache[id] = { gltf, clips, pts, lids: pl, mixer: new THREE.AnimationMixer(gltf.scene), wear: extrasOn ? wearAnchors(gltf.scene) : null };
-    show();
+    pv.cache[id] = { gltf, clips, pts, lids: pl, lidm: lidMorphs(gltf.scene), eyes: eyeTex(gltf.scene, MASCOTS[id]), mixer: new THREE.AnimationMixer(gltf.scene), wear: extrasOn ? wearAnchors(gltf.scene) : null };
+    show(); pvTrim(3);
   }, undefined, () => { if (seq === pv.seq) { $('collLoading').hidden = true; collMsg('No se ha podido cargar esta mascota. Revisa la conexión.', true); } });
 }
 function playOnce(name) {
@@ -1988,6 +2121,32 @@ function pvPlace(dt) {
   const f = pv.placed ? Math.min(1, dt * 4) : 1, p = root.position;
   p.x += (-((x0 + x1) / 2 - p.x) - p.x) * f; p.z += (-((z0 + z1) / 2 - p.z) - p.z) * f; p.y = Math.max(0, -(y0 - p.y)); pv.placed = true;      // la altura, al momento y solo hacia arriba: nunca asoma por debajo ni se anulan los saltos
 }
+// Cuánto habría que encoger la mascota para que lo que lleva puesto quepa en el lienzo (1 = cabe, menos = encoger).
+const _bx = new THREE.Box3(), _c8 = Array.from({ length: 8 }, () => new THREE.Vector3());
+function pvFitQ() {
+  const entry = pv.id && pv.cache[pv.id]; if (!entry || !entry.wear) return 9;
+  pv.scene.updateMatrixWorld(true);
+  _v.set(0, 0, 0).project(pv.camera); const yf = _v.y;                    // los pies (el giro es sobre el suelo)
+  let q = 9, top = -9;
+  for (const slot of Object.keys(WEAR)) {
+    const o = entry.wear[slot] && entry.wear[slot].obj; if (!o) continue;
+    _bx.setFromObject(o); if (_bx.isEmpty()) continue;
+    const a = _bx.min, b = _bx.max; let i = 0;
+    for (const x of [a.x, b.x]) for (const y of [a.y, b.y]) for (const z of [a.z, b.z]) _c8[i++].set(x, y, z);
+    for (const c of _c8) {
+      c.project(pv.camera);
+      if (c.y > top) top = c.y;
+      if (Math.abs(c.x) > 0.92) q = Math.min(q, 0.92 / Math.abs(c.x));
+    }
+  }
+  // primero se baja la mascota hasta casi el borde de abajo; si aún no cabe, se encoge lo que falte
+  const half = Math.tan(THREE.MathUtils.degToRad(pv.camera.fov / 2)), w = half * pv.d;   // unidades de mundo por unidad de pantalla
+  const sh = Math.max(-(pv.lift || 0) / w, Math.min(top - 0.86, yf + 0.8));            // + baja, − vuelve a subir
+  pv.liftT = Math.max(0, (pv.lift || 0) + sh * w);
+  const yf2 = yf - sh;
+  if (top - sh > 0.86) q = Math.min(q, (0.86 - yf2) / Math.max(1e-3, top - yf));
+  return q;
+}
 function pvFrame(ms) {
   if (!pv.run) return;
   requestAnimationFrame(pvFrame);
@@ -1997,9 +2156,14 @@ function pvFrame(ms) {
   for (const l of pl) if (l.was) { l.b.quaternion.copy(l.was); l.was = null; }      // el reproductor solo reescribe lo que cambia
   if (pv.mixer) pv.mixer.update(dt);
   for (const l of pl) lidFix(l.b, l.rest, MASCOTS[pv.id].lid, MASCOTS[pv.id].calm, b => { l.was = b.quaternion.clone(); });
+  if (pl.length) { const e = pv.cache[pv.id], bs = pl.map(l => l.b), rs = pl.map(l => l.rest); lidShape(e.lidm, bs, rs, MASCOTS[pv.id].lid); eyeShape(e.eyes, bs, rs, MASCOTS[pv.id].lid); }
   pv.enter = Math.min(1, pv.enter + dt / 0.45);
   const e = 1 - Math.pow(1 - pv.enter, 3), back = 1 + 0.06 * Math.sin(Math.PI * pv.enter);   // entra con un pequeño rebote
-  pv.wk = (pv.wk || 1) + (($('coll').classList.contains('wearing') ? 0.8 : 1) - (pv.wk || 1)) * Math.min(1, dt * 8);   // en el probador, más pequeña: sitio para los sombreros altos
+  // en el probador, más pequeña; y siempre lo justo para que sombreros altos, alas o la nube quepan enteros (sin cortarse con el texto de arriba)
+  const wkBase = $('coll').classList.contains('wearing') ? 0.8 : 1, wkFit = Math.min(wkBase, (pv.wk || 1) * pvFitQ());
+  pv.wkT = pv.wkT == null || wkFit < pv.wkT ? wkFit : pv.wkT + (wkFit - pv.wkT) * Math.min(1, dt * 0.8);   // encoge enseguida, crece despacio (alas y nubes se mueven)
+  pv.wk = (pv.wk || 1) + (pv.wkT - (pv.wk || 1)) * Math.min(1, dt * 8);
+  pv.lift = (pv.lift || 0) + ((pv.liftT || 0) - (pv.lift || 0)) * Math.min(1, dt * 6); pvAim();
   pv.group.scale.setScalar(K * (0.86 + 0.14 * e) * back * pv.wk);
   pvPlace(dt);
   const sway = pv.drag ? 0 : Math.sin(pv.t * 0.6) * 0.07;
@@ -2017,6 +2181,7 @@ async function activatePet(id) {
   store.set('canelitaMascota', id);
   if (id === mascotId && loaded) { loadSeq++; petButtons(id, false); } else loadMascot(id);
   if (!(authOn && auth)) return { ok: true };
+  if (PRO_IDS.has(id)) return { ok: true };            // prueba local (?pro): el servidor aún no conoce las mascotas nuevas
   const seq = ++petSaving;
   const r = await savePet(id);
   if (seq !== petSaving) return { ok: true };
@@ -2031,21 +2196,32 @@ function applyLocalPet(id) { store.set('canelitaMascota', id); if (id !== mascot
 // la mascota de la cuenta manda sobre la copia del dispositivo
 function applyAccountPet(id) {
   if (!MASCOTS[id] || !petUnlocked(id)) return;
+  if (PRO_IDS.has(mascotId)) return;                   // prueba local: se queda la mascota nueva elegida en este dispositivo
   store.set('canelitaMascota', id);
   if (id !== mascotId) loadMascot(id);
 }
 loadMascot(mascotId);
 
+// headX: sitio extra por arriba cuando lo que lleva en la cabeza (gorro de mago, nube…) es más alto que el hueco normal
+let headX = 0, headAt = 0;
+function headroom(T) {
+  if (T < headAt || !wearMain) return; headAt = T + 0.4;
+  if (ANIMS[curName] && ANIMS[curName].once) return;                      // durante saltos y piruetas no se mide
+  let top = 0;
+  for (const slot of Object.keys(WEAR)) { const o = wearMain[slot] && wearMain[slot].obj; if (!o) continue; _bx.setFromObject(o); if (!_bx.isEmpty()) top = Math.max(top, _bx.max.y - pet.position.y); }
+  const ex = Math.max(0, top - PET_H * 1.22);
+  if (Math.abs(ex - headX) > 0.03) { headX = ex; resize(); }
+}
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  const needH = PET_H * 1.62, needW = PET_H * 1.42;           // aire para los saltos, las estrellas y la vuelta
+  const needH = PET_H * 1.62 + headX, needW = PET_H * 1.42;  // aire para los saltos, las estrellas, la vuelta y los gorros altos
   const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const d = Math.max(needH / (2 * half), needW / (2 * half * camera.aspect));
-  camera.position.set(0, PET_H * 0.8, d);
-  camera.lookAt(0, PET_H * 0.5, 0);
+  camera.position.set(0, PET_H * 0.8 + headX / 2, d);
+  camera.lookAt(0, PET_H * 0.5 + headX / 2, 0);
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(canvas); resize();
@@ -2081,24 +2257,42 @@ const MOVES = {
   'sit>lie':   [{ clip: A('tumbarse'), from: 0.4, fade: 0.5 }],          // ya está medio sentado: entra a mitad del clip
   'lie>sit':   [{ clip: A('despertar') }, { clip: A('sentarse') }],
 };
-const STATE_ANIM = { 'subiendo': 'alerta', 'bajando': 'decaido', 'alta': 'inquieto', 'baja': 'mareado', 'muy-alta': 'quieto', 'muy-baja': 'quieto', 'sin-valor': 'quieto' };
-// rutina con la glucosa estable, como un perro tranquilo: sentado, bosteza, se levanta, se estira, da una vuelta,
-// olfatea, se sacude y se vuelve a sentar. Los segundos incluyen el cambio de postura.
-const ROUTINE = [['sentado', 7], ['bostezo', 3.2], ['sentado', 4], ['depie', 4.6], ['estirar', 4.2], ['vuelta', 3], ['depie', 2.2], ['olfatear', 3.8], ['sacudirse', 2.6], ['depie', 2]];
-const ROUTINE_T = ROUTINE.reduce((s, r) => s + r[1], 0);
-let routineStart = null, oneShot = null;
+// Qué hace sola según la glucosa. Antes cada estado repetía siempre la misma animación (o la misma rutina de 35 s) y parecía
+// atascada en bucle. Ahora cada estado tiene su animación propia, que sale la primera y más a menudo, mezclada al azar con
+// otras tranquilas; nunca repite la misma dos veces seguidas y cada rato dura un poco distinto.
+// [animación, segundos (0 = lo que dure el gesto), peso]
+const MODOS = {
+  estable:  [['sentado', 6, 3], ['depie', 4.5, 3], ['quieto', 6, 1], ['bostezo', 0, 1], ['estirar', 0, 1], ['vuelta', 0, 1], ['olfatear', 0, 1.4], ['sacudirse', 0, 0.8]],
+  subiendo: [['alerta', 5, 3], ['depie', 4, 2], ['olfatear', 0, 1], ['sentado', 4, 1]],
+  bajando:  [['decaido', 6, 3], ['sentado', 5, 2], ['bostezo', 0, 1], ['quieto', 5, 1]],
+  alta:     [['inquieto', 5, 3], ['depie', 3.5, 2], ['sacudirse', 0, 1], ['vuelta', 0, 0.7]],
+  baja:     [['mareado', 6, 3], ['sentado', 5, 2], ['decaido', 5, 1]],
+  calma:    [['quieto', 7, 3], ['sentado', 5, 2], ['bostezo', 0, 0.6]],
+};
+const MODO_DE = { subiendo: 'subiendo', bajando: 'bajando', alta: 'alta', baja: 'baja', 'muy-alta': 'calma', 'muy-baja': 'calma', 'sin-valor': 'calma' };
+let routineStart = null, oneShot = null, plan = null;
 const isNight = () => { const hh = new Date().getHours(); return hh >= 23 || hh < 7; };
+function siguiente(modo, nowS) {
+  const L = MODOS[modo], prev = plan && plan.modo === modo ? plan.name : null;
+  let e;
+  if (!prev) e = L[0];                                                          // al cambiar de estado sale primero la suya
+  else {
+    const ok = L.filter(x => x[0] !== prev), tot = ok.reduce((t, x) => t + x[2], 0);
+    let r = Math.random() * tot; e = ok.find(x => (r -= x[2]) < 0) || ok[0];
+  }
+  const a = ANIMS[e[0]], clip = clips[a.clip];
+  const dur = e[1] ? e[1] * (0.8 + Math.random() * 0.5) : (clip ? clip.duration : 3) + 1.6;   // + el cambio de postura y el reposo de después
+  plan = { modo, name: e[0], until: nowS + dur };
+}
 function wanted(nowS) {
   if (preview) return preview;
   if (oneShot) return oneShot;
   if (performance.now() < celebrateUntil) return 'festejo';
-  const fixed = STATE_ANIM[currentKey];
-  if (fixed) { routineStart = null; return fixed; }
-  if (source.mode !== 'demo' && isNight() && performance.now() > wakeUntil) { routineStart = null; return 'dormido'; }
-  if (routineStart == null) routineStart = nowS;
-  let u = (nowS - routineStart) % ROUTINE_T;
-  for (const [name, d] of ROUTINE) { if (u < d) return name; u -= d; }
-  return 'sentado';
+  const modo = MODO_DE[currentKey] || 'estable';
+  if (modo === 'estable' && source.mode !== 'demo' && isNight() && performance.now() > wakeUntil) { routineStart = null; plan = null; return 'dormido'; }
+  if (routineStart == null) { routineStart = nowS; plan = null; }
+  if (!plan || plan.modo !== modo || nowS >= plan.until) siguiente(modo, nowS);
+  return plan.name;
 }
 canvas.addEventListener('pointerdown', e => {      // tocarlo: da la pata (y si duerme, se despierta un rato)
   if (extrasOn) onPetTap(e);
@@ -2140,12 +2334,14 @@ function playStep(s, T) {
 }
 function startAnim(name, T) {
   const a = ANIMS[name]; queue = [];
-  if (posture !== a.posture) queue.push(...(MOVES[posture + '>' + a.posture] || []));
+  const deP = MASCOTS[mascotId].sinSentarse;                                  // las que no se sientan: lo «sentado» lo hacen de pie
+  const ap = deP && a.posture === 'sit' ? 'stand' : a.posture; if (deP && posture === 'sit') posture = 'stand';
+  if (posture !== ap) queue.push(...(MOVES[posture + '>' + ap] || []));
   queue.push({ clip: a.clip, loop: !a.once, main: true, fade: queue.length ? JOIN : 0.4 });
-  if (a.once) queue.push({ clip: IDLE[a.posture], loop: true, main: true });        // al acabar, se queda en reposo
+  if (a.once) queue.push({ clip: deP && a.posture === 'sit' ? IDLE.stand : IDLE[ap], loop: true, main: true });        // al acabar, se queda en reposo
   animEnd = T + queue.reduce((t, q) => t + (q.loop ? 0 : clips[q.clip].duration * (1 - (q.from || 0)) - JOIN), 0);
   if (name === preview && !previewHold) previewEnd = animEnd + (a.once ? 0.4 : 5);
-  posture = a.posture; curName = name;
+  posture = ap; curName = name;
   playStep(queue.shift(), T);
 }
 
@@ -2158,6 +2354,44 @@ const keep = b => { if (!touched.has(b)) touched.set(b, b.quaternion.clone()); }
 // Ojos despiertos: las animaciones dejan el párpado «relajado» a un cuarto de su recorrido y, de frente, parecía cara de
 // sueño. Aquí se reescala el giro del párpado: lo relajado queda casi abierto y lo cerrado sigue cerrando del todo.
 const LID_AWAKE = 0.04;
+// Párpados con forma (mascotas Pro): una malla «Parpado» con las formas medio.L/cerrado.L/medio.R/cerrado.R que baja sobre
+// el ojo. Cuánto baja sale del giro del hueso del párpado, el mismo que mueven las animaciones, lidFix y el parpadeo.
+function lidMorphs(root) { const out = []; root.traverse(o => { if (o.isMesh && o.morphTargetDictionary && 'cerrado.L' in o.morphTargetDictionary) out.push(o); }); return out; }
+function lidShape(meshes, bones, rests, closed) {
+  if (!meshes || !meshes.length) return;
+  bones.forEach((g, i) => {
+    _q.copy(rests[i]).invert().multiply(g.quaternion);
+    let ang = 2 * Math.atan2(_q.y, _q.w); if (ang < -0.5) ang += TAU;
+    const x = Math.min(1, Math.max(0, ang / closed)), s = g.name.endsWith('L') ? 'L' : 'R';
+    for (const m of meshes) {
+      const d = m.morphTargetDictionary, f = m.morphTargetInfluences;
+      f[d['medio.' + s]] = x <= 0.5 ? 2 * x : 2 - 2 * x; f[d['cerrado.' + s]] = x <= 0.5 ? 0 : 2 * x - 1;
+    }
+  });
+}
+// Ojos pintados (mascotas Pro): la textura de la piel cambia a «medio cerrado» o «cerrado» según el giro de los párpados.
+// Las dos texturas las da MASCOTS[id].ojos; mientras no han llegado se queda la normal.
+function eyeTex(root, cfg) {
+  if (!cfg || !cfg.ojos) return null;
+  let mat = null; root.traverse(o => { if (!mat && o.isMesh && o.material && o.material.map && !/^(Parpado|Pestanas)/.test(o.material.name)) mat = o.material; });
+  if (!mat) return null;
+  // maps[0] = abierto (la del modelo); 1..4 = párpado al 25, 50, 75 y 100 %. Con solo «medio» y «cerrado», van en el 2 y el 4.
+  const base = mat.map, st = { mat, maps: [base, null, null, null, null] };
+  const urls = cfg.ojos.pasos || [null, cfg.ojos.medio, null, cfg.ojos.cerrado];
+  urls.forEach((u, i) => u && new THREE.TextureLoader().load(u, t => {
+    t.flipY = base.flipY; t.colorSpace = base.colorSpace; t.wrapS = base.wrapS; t.wrapT = base.wrapT; t.channel = base.channel; st.maps[i + 1] = t;
+  }));
+  return st;
+}
+function eyeShape(st, bones, rests, closed) {
+  if (!st) return;
+  let x = 0;
+  bones.forEach((g, i) => { _q.copy(rests[i]).invert().multiply(g.quaternion); let ang = 2 * Math.atan2(_q.y, _q.w); if (ang < -0.5) ang += TAU; x = Math.max(x, ang / closed); });
+  let k = Math.max(0, Math.min(4, Math.round(x * 4)));
+  while (k > 0 && !st.maps[k]) k += (k < 4 && st.maps[k + 1] && x * 4 > k) ? 1 : -1;     // el paso más cercano que haya llegado
+  const m = st.maps[k] || st.maps[0];
+  if (st.mat.map !== m) st.mat.map = m;
+}
 function lidFix(g, rest, closed, LID_CALM, save) {
   _q.copy(rest).invert().multiply(g.quaternion);
   let ang = 2 * Math.atan2(_q.y, _q.w); if (ang < -0.5) ang += TAU;
@@ -2174,10 +2408,10 @@ const sh = { x: 0, z: 0, rx: 0.8, rz: 0.6, k: 1, ok: false, midX: 0, midZ: 0 };
 let centred = false;
 function updateShadow(dt) {
   let n = 0, sx = 0, sz = 0, minY = 1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-  const pts = updateShadow.pts || (updateShadow.pts = new Float32Array(samples.length * 2));
+  const pts = updateShadow.pts || (updateShadow.pts = new Float32Array(samples.length * 3));
   for (const s of samples) {
     _v.fromBufferAttribute(s.mesh.geometry.attributes.position, s.i); s.mesh.applyBoneTransform(s.i, _v); _v.applyMatrix4(s.mesh.matrixWorld);
-    pts[n * 2] = _v.x; pts[n * 2 + 1] = _v.z; sx += _v.x; sz += _v.z; if (_v.y < minY) minY = _v.y; n++;
+    pts[n * 3] = _v.x; pts[n * 3 + 1] = _v.z; pts[n * 3 + 2] = _v.y; sx += _v.x; sz += _v.z; if (_v.y < minY) minY = _v.y; n++;
     if (_v.x < x0) x0 = _v.x; if (_v.x > x1) x1 = _v.x; if (_v.z < z0) z0 = _v.z; if (_v.z > z1) z1 = _v.z;
   }
   if (!n) return;
@@ -2187,12 +2421,17 @@ function updateShadow(dt) {
   for (const s of samples) { _v.fromBufferAttribute(s.mesh.geometry.attributes.position, s.i); s.mesh.applyBoneTransform(s.i, _v); _v.applyMatrix4(s.mesh.matrixWorld); ys[m++] = _v.y; }
   ys.sort(); sh.minRel = ys[Math.floor(m * 0.03)] - pet.position.y;
   sh.midX = (x0 + x1) / 2 - pet.position.x; sh.midZ = (z0 + z1) / 2 - pet.position.z;      // centro de la silueta, medido desde el origen de la mascota
-  const cx = sx / n, cz = sz / n; let vx = 0, vz = 0;
-  for (let i = 0; i < n; i++) { vx += (pts[i * 2] - cx) ** 2; vz += (pts[i * 2 + 1] - cz) ** 2; }
+  // la sombra va debajo de lo que toca el suelo: solo cuenta el tercio de abajo del cuerpo (patas, trasero, barriga), no la melena
+  // ni la cabeza, que en las mascotas con mucho detalle arriba la llevaban hacia atrás y la mascota parecía flotar
+  const yT = ys[Math.floor(m * 0.33)]; let cx = 0, cz = 0, nb = 0, vx = 0, vz = 0;
+  for (let i = 0; i < n; i++) if (pts[i * 3 + 2] <= yT) { cx += pts[i * 3]; cz += pts[i * 3 + 1]; nb++; }
+  if (nb) { cx /= nb; cz /= nb; } else { cx = sx / n; cz = sz / n; nb = 0; }
+  for (let i = 0; i < n; i++) if (!nb || pts[i * 3 + 2] <= yT) { vx += (pts[i * 3] - cx) ** 2; vz += (pts[i * 3 + 1] - cz) ** 2; }
+  vx *= n / Math.max(1, nb || n); vz *= n / Math.max(1, nb || n);
   const rx = Math.min(1.5, Math.max(0.5, Math.sqrt(vx / n) * 2.3 + 0.1)), rz = Math.min(1.5, Math.max(0.5, Math.sqrt(vz / n) * 2.3 + 0.1));
   const lift = Math.max(0, minY - 0.03), k = 1 / (1 + lift * 1.6), f = sh.ok ? Math.min(1, dt * 9) : 1;
   sh.x += (cx - sh.x) * f; sh.z += (cz - sh.z) * f; sh.rx += (rx - sh.rx) * f; sh.rz += (rz - sh.rz) * f; sh.k += (k - sh.k) * Math.min(1, dt * 14); sh.ok = true;
-  shadow.visible = true; shadow.position.set(sh.x, 0.004, sh.z); shadow.scale.set(2 * sh.rx * (0.7 + 0.3 * sh.k), 2 * sh.rz * (0.7 + 0.3 * sh.k), 1); shadow.material.opacity = 0.25 + 0.75 * sh.k;
+  shadow.visible = !MASCOTS[mascotId].flota; shadow.position.set(sh.x, 0.004, sh.z); shadow.scale.set(2 * sh.rx * (0.7 + 0.3 * sh.k), 2 * sh.rz * (0.7 + 0.3 * sh.k), 1); shadow.material.opacity = 0.25 + 0.75 * sh.k;
 }
 
 function frame(ms) {
@@ -2227,6 +2466,7 @@ function tick(ms) {
     const to = LID_CLOSED * lid;
     if (to > ang) { keep(g); g.quaternion.copy(lidRest[i]).multiply(_r.setFromAxisAngle(AY, to)); }
   });
+  lidShape(lidMesh, lids, lidRest, LID_CLOSED); eyeShape(eyeMain, lids, lidRest, LID_CLOSED);
 
   // 3) sombra, estrellas y «z»
   starsK += ((anim.stars ? 1 : 0) - starsK) * Math.min(1, dt * 6);
@@ -2234,13 +2474,25 @@ function tick(ms) {
   // Mientras hace un gesto que se desplaza (la vuelta, olfatear…) no se corrige, para no anular ese movimiento.
   // suelo: en algunas posturas las patas quedan por debajo del suelo (y de la sombra) y parece que lo atraviesan.
   // Se sube la mascota lo justo para que su punto más bajo quede apoyado; en los saltos no se toca.
-  if (sh.ok) { const goal = Math.max(0, -sh.minRel); pet.position.y += (goal - pet.position.y) * (centred ? Math.min(1, dt * 30) : 1); }
+  // suelo: se mide en cada postura quieta (sentado, de pie, dormido) dónde quedan las patas. Si quedan por encima del suelo
+  // (animales de patas cortas montados sobre un esqueleto más alto), se baja la mascota lo justo; si se meten, se sube.
+  // En los gestos y saltos se usa el suelo de su postura, así un salto sigue siendo un salto.
+  if (sh.ok) {
+    const suelo = sh.suelo || (sh.suelo = {});
+    if (action && action.getClip().name === IDLE[posture] && !queue.length) suelo[posture] = suelo[posture] === undefined ? sh.minRel : suelo[posture] + (sh.minRel - suelo[posture]) * Math.min(1, dt * 4);
+    const goal = (MASCOTS[mascotId].flota || !PRO_IDS.has(mascotId) || COMO_ANTIGUO.has(mascotId)) ? Math.max(0, -sh.minRel) : Math.max(-sh.minRel, -(suelo[posture] || 0));   // los acuáticos flotan a propósito
+    // sin tirones: los puntos más bajos cambian de un fotograma a otro (patas que se mueven) y corregir al instante hacía temblar
+    // a toda la mascota arriba y abajo; ahora se ignoran los cambios de milímetros y se sigue el suelo con suavidad
+    const dy = goal - pet.position.y;
+    if (!centred) pet.position.y = goal; else if (Math.abs(dy) > 0.004) pet.position.y += (dy - Math.sign(dy) * 0.004) * Math.min(1, dt * 10);
+  }
   if (sh.ok && !(anim.once && onMain && stepEnd !== Infinity)) {
     const f = centred ? Math.min(1, dt * 2.5) : 1;
     pet.position.x += (-sh.midX - pet.position.x) * f; pet.position.z += (-sh.midZ - pet.position.z) * f; centred = true;
   }
   pet.updateWorldMatrix(true, true);
   if (extrasOn && !reduceMotion) wearAnimate(wearMain, dt, T);
+  if (extrasOn) headroom(T);
   updateShadow(dt);
   const headTop = bone[MASCOTS[mascotId].head].getWorldPosition(_a).clone(); headTop.y += 0.95;
   stars.visible = starsK > 0.02;
@@ -2270,7 +2522,14 @@ const saveAj = () => { store.set('canelitaAvisos', aj); $('btnAlerts').classList
 /* ---------- sonidos: hechos con el propio navegador (sin archivos), cortos y suaves ---------- */
 let actx = null;
 function audio() {
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { actx = null; }
+  try {
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      // salida común con compresor: los avisos pueden sonar fuerte sin que se distorsionen
+      const k = actx.createDynamicsCompressor(); k.threshold.value = -14; k.knee.value = 8; k.ratio.value = 6; k.attack.value = 0.003; k.release.value = 0.15;
+      k.connect(actx.destination); actx.out = k;
+    }
+  } catch { actx = null; }
   return actx;
 }
 window.addEventListener('pointerdown', () => { const c = audio(); if (c && c.state === 'suspended') c.resume().catch(() => {}); }, { passive: true });
@@ -2283,7 +2542,7 @@ function tone(notes, vol) {                           // notes: [frecuencia, emp
       const o = c.createOscillator(), g = c.createGain();
       o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0 + at);
       g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d);
-      o.connect(g).connect(c.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.05);
+      o.connect(g).connect(c.out || c.destination); o.start(t0 + at); o.stop(t0 + at + d + 0.05);
     }
   };
   if (c.state === 'running') return go();
@@ -2297,15 +2556,17 @@ const SND = {
   lleno:   [[392, 0, .10], [294, .11, .18]],
   fiesta:  [[523, 0, .10], [659, .09, .10], [784, .18, .10], [1047, .27, .24]],
   toque:   [[520, 0, .05]],
-  baja:    rep([[587, 0, .18], [440, .20, .30]], 2, .62),
-  alta:    rep([[440, 0, .18], [587, .20, .30]], 2, .62),
-  muyBaja: rep([[784, 0, .14, 'triangle'], [523, .16, .24, 'triangle']], 3, .50),
-  muyAlta: rep([[523, 0, .14, 'triangle'], [784, .16, .24, 'triangle']], 3, .50),
-  bajando: [[587, 0, .14], [494, .16, .22]],
-  subiendo:[[494, 0, .14], [587, .16, .22]],
-  sinDatos:[[523, 0, .12], [523, .22, .12]],
+  baja:    rep([[587, 0, .18, 'triangle'], [440, .20, .30, 'triangle']], 3, .62),
+  alta:    rep([[440, 0, .18, 'triangle'], [587, .20, .30, 'triangle']], 3, .62),
+  muyBaja: rep([[784, 0, .14, 'square'], [523, .16, .24, 'square']], 4, .50),
+  muyAlta: rep([[523, 0, .14, 'square'], [784, .16, .24, 'square']], 4, .50),
+  bajando: [[587, 0, .14, 'triangle'], [494, .16, .22, 'triangle']],
+  subiendo:[[494, 0, .14, 'triangle'], [587, .16, .22, 'triangle']],
+  sinDatos:[[523, 0, .12, 'triangle'], [523, .22, .12, 'triangle']],
 };
-const sound = n => tone(SND[n] || [], /^muy/.test(n) ? 0.24 : 0.15);
+// los avisos de glucosa suenan fuerte (antes 0,15–0,24 y no se oían); los toques de la mascota siguen suaves
+const ALERTA = { muyBaja: 1, muyAlta: 1, baja: 0.8, alta: 0.8, bajando: 0.7, subiendo: 0.7, sinDatos: 0.7 };
+const sound = n => tone(SND[n] || [], ALERTA[n] || 0.15);
 const buzz = p => { if (aj.vibra && navigator.vibrate) { try { navigator.vibrate(p); } catch {} } };
 const BUZZ = { muyBaja: [300, 120, 300, 120, 300], muyAlta: [300, 120, 300, 120, 300], baja: [220, 120, 220], alta: [220, 120, 220], bajando: [120, 80, 120], subiendo: [120, 80, 120], sinDatos: [120] };
 
@@ -2571,6 +2832,11 @@ const WEAR = {
   cuello: [['alas', 'Ángel'], ['murcielago', 'Murciélago'], ['capa', 'Capa'], ['flotador', 'Patito'], ['luces', 'Luces'], ['pinchos', 'Pinchos'], ['collar', 'Collar'], ['panuelo', 'Pañuelo'], ['pajarita', 'Pajarita'], ['cascabel', 'Cascabel'], ['bufanda', 'Bufanda'], ['corbata', 'Corbata'], ['lazo', 'Lazo'],
            ['medalla', 'Medalla'], ['cadena', 'Cadena'], ['perlas', 'Perlas'], ['lei', 'Flores'], ['corazon', 'Corazón'], ['hueso', 'Hueso'], ['sheriff', 'Sheriff'], ['guirnalda', 'Guirnalda']],
 };
+// Accesorios hechos con Meshy (assets/_prueba/accesorios_meshy.glb): de momento solo en el modo de prueba (?pro en local)
+const WEAR_MESHY = { cabeza: [['abeja', 'Abeja'], ['calabaza', 'Calabaza'], ['dormir', 'Dormilón'], ['elfo', 'Elfo'], ['nido', 'Nido'], ['pina', 'Piña'], ['romano', 'Romano']],
+                     cara: [['limpia', 'Limpiaparabrisas'], ['soldador', 'Soldador'], ['vr', 'Realidad virtual']],
+                     cuello: [['diente', 'Diente de tiburón'], ['estrellamar', 'Estrella de mar'], ['llave', 'Llave'], ['silbato', 'Silbato']] };
+if (PRO_PRUEBA) for (const [slot, l] of Object.entries(WEAR_MESHY)) WEAR[slot].unshift(...l);
 // Quién puede ponerse un accesorio: admin y legacy, todos; los demás, los que hayan desbloqueado (el precio y la lista de los
 // que tiene cada cuenta los da el servidor). Los que no tienen se los pueden probar en el probador, sin guardarlos.
 // WEAR_FREE: accesorios gratis para todo el mundo (por ejemplo 'cabeza_lazo'); de momento ninguno.
@@ -2582,11 +2848,17 @@ const wearLocked = (slot, item) => !!item && accountMode() && !isAdmin() && !WEA
 const WEAR_CATS = { animado: ['cabeza_helice', 'cabeza_lana', 'cabeza_santa', 'cabeza_conejo', 'cabeza_birrete', 'cabeza_alien', 'cuello_medalla',
   'cuello_cascabel', 'cuello_corazon', 'cuello_hueso', 'cuello_cadena', 'cuello_luces'],
   especial: ['cuello_alas', 'cuello_murcielago', 'cuello_capa', 'cabeza_nube', 'cabeza_aureola', 'cabeza_magdalena', 'cara_visor'] };
-const WEAR_CAT_TXT = { animado: 'Animado · se mueve', especial: 'Especial' };
+const WEAR_CAT_TXT = { basico: 'Común', animado: 'Especial', especial: 'Único' };   // nombres que ve el usuario
 const wearCat = k => { const c = (cuenta && cuenta.accesorios && cuenta.accesorios.categorias) || WEAR_CATS;
   return (c.especial || []).includes(k) ? 'especial' : (c.animado || []).includes(k) ? 'animado' : 'basico'; };
 const wearPrice = k => { const a = cuenta && cuenta.accesorios, cat = wearCat(k);
   return money((a && a.precios && a.precios[cat]) || { centimos: { basico: 50, animado: 100, especial: 200 }[cat], moneda: 'EUR' }); };
+// Accesorios que no le quedan a una mascota (porque choca con su cuerpo: el cuerno en el unicornio, alas en quien ya tiene
+// alas…). Por mascota, con la clave «sitio_accesorio». Se ven en el probador, pero grises: al elegirlos, la mascota se ve
+// borrosa con un aviso y no se pueden comprar desde ella. Nunca se vende algo que no le quede a ninguna mascota (PENDIENTE.md).
+const WEAR_NO = {};
+const wearApto = (id, key) => !(WEAR_NO[id] || []).includes(key);
+var wearNo = null;                                      // lo que se está mirando y no le queda: { pet, tab, item }
 var wearTry = {};                                       // lo bloqueado que se está probando ahora mismo (sitio → accesorio); no se guarda
 const WEAR_TABS = [['cabeza', 'Cabeza'], ['cara', 'Cara'], ['cuello', 'Cuello']];
 // Ajuste por mascota: s = tamaño de la unidad (en el cuello, [ancho, fondo]); o = desplazamiento desde el hueso [derecha, atrás, arriba],
@@ -2597,6 +2869,8 @@ const WEAR_FIT = {
   negro:     { cabeza: { s: 0.18, o: [0, 0, 0], R: 0.14 },      cara: { s: 0.129, o: [0, 0.03, 0.015] }, cuello: { s: [0.093, 0.107], o: [-0.002, 0.029, 0.005], g: 0.3 } },
   pinguino:  { cabeza: { s: 0.27, o: [0, 0.01, -0.075], R: 0.2 }, cara: { s: 0.145, o: [0, 0.01, 0.012] }, cuello: { s: [0.132, 0.125], o: [0.001, -0.038, -0.007], g: 0.1 } },
 };
+// modo de prueba: las mascotas nuevas parten del ajuste de su plantilla (el chihuahua o el pingüino) hasta tener el suyo
+if (PRO_PRUEBA) for (const [id, t] of Object.entries(PRO_PLANT)) if (!WEAR_FIT[id] && WEAR_FIT[t]) WEAR_FIT[id] = JSON.parse(JSON.stringify(WEAR_FIT[t]));
 // Ajustes de cada accesorio, en sus propias unidades: k = tamaño; o = [derecha, atrás, arriba]; lado = grados que se desliza por la
 // cabeza hacia un lado (usa R, el radio de la cabeza de cada mascota en WEAR_FIT); g = inclinación hacia delante y giro = vuelta
 // sobre sí mismo, en grados. Dentro de «pet» van los ajustes que solo valen para una mascota.
@@ -2668,11 +2942,13 @@ const WEAR_ITEM = {   // generado con blender/accesorios/ajuste (aplica.mjs): ca
 };
 let wearLib = null;
 function wearLoad() {                                  // los modelos se cargan una sola vez, la primera vez que hacen falta
-  return wearLib || (wearLib = new Promise(res => new GLTFLoader().load('assets/accesorios/accesorios.glb?v=10', g => {
+  const carga = url => new Promise(res => new GLTFLoader().load(url, g => {
     const lib = {}; g.scene.updateWorldMatrix(true, true);
     g.scene.traverse(o => { if (/^(cabeza|cara|cuello)_[a-z0-9]+$/.test(o.name)) lib[o.name] = o; });   // las piezas móviles («…__gira0») van dentro
     res(lib);
-  }, undefined, () => { wearLib = null; res({}); })));
+  }, undefined, () => res(null)));
+  return wearLib || (wearLib = Promise.all([carga('assets/accesorios/accesorios.glb?v=10'), PRO_PRUEBA ? carga('assets/_prueba/accesorios_meshy.glb?v=' + Date.now()) : null])
+    .then(([a, b]) => { if (!a) { wearLib = null; return {}; } return { ...a, ...(b || {}) }; }));
 }
 // Los huesos de anclaje de un modelo recién cargado (todavía en reposo) y el giro que deja el accesorio derecho en cada uno.
 function wearAnchors(root) {
@@ -2697,7 +2973,7 @@ async function dress(anchors, id, only, over) {
   for (const slot of Object.keys(WEAR)) {
     const a = anchors[slot]; if (!a || (only && only !== slot)) continue;
     if (a.obj) { a.obj.removeFromParent(); a.obj = null; }
-    const item = over && slot in over ? over[slot] : petCare(id).ropa[slot], src = item && lib[slot + '_' + item]; if (!src) continue;
+    const item = over && slot in over ? over[slot] : petCare(id).ropa[slot], src = item && wearApto(id, slot + '_' + item) && lib[slot + '_' + item]; if (!src) continue;
     const o = src.clone(), f = fit[slot], s = f.s, i0 = WEAR_ITEM[slot + '_' + item] || {}, it = { ...i0, ...(i0.pet && i0.pet[id]) };
     const u = Array.isArray(s) ? (s[0] + s[1]) / 2 : s, k = it.k || 1, io = it.o || [0, 0, 0], D = Math.PI / 180;
     let ox = f.o[0] + io[0] * u, oy = f.o[1] + io[1] * u, oz = f.o[2] + io[2] * u;
@@ -2783,6 +3059,7 @@ function wearChanged(id, slot) {                        // se ha cambiado algo: 
 // El probador: dentro de la colección, con la mascota delante. Pestañas por sitio y una fila de accesorios; se pone al tocarlo.
 let wearTab = 'cabeza';
 function wearMode(on) {
+  wearNo = null; $('collStage').classList.remove('noapto'); $('collNoapto').hidden = true;
   $('coll').classList.toggle('wearing', on); $('collWear').classList.toggle('on', on);
   $('collWear').setAttribute('aria-pressed', on);
   if (Object.keys(wearTry).length) { wearTry = {}; if (collSel && pv.cache[collSel]) dress(pv.cache[collSel].wear, collSel); }   // lo que solo se estaba probando se quita
@@ -2797,7 +3074,7 @@ function wearSay(text, err) {                           // un mensaje en el prob
 // Desbloquear el accesorio que se está probando: el servidor prepara el pago con Stripe (él pone el precio) y aquí se abre su
 // página segura. Se apunta qué era y para qué mascota, para ponérselo al volver con el pago hecho.
 async function buyWear() {
-  const item = wearTry[wearTab], id = collSel; if (!item || !id) return;
+  const item = wearTry[wearTab], id = collSel; if (!item || !id || !wearApto(id, wearTab + '_' + item)) return;
   if (!pagosOn) return wearSay('Los pagos todavía no están activados en Canelita. No se te ha cobrado nada.');
   const b = $('wearBuy'); b.disabled = true; wearSay('Abriendo el pago seguro…');
   store.set('canelitaCompraAcc', { pet: id, slot: wearTab, item, t: Date.now() });
@@ -2824,21 +3101,24 @@ function wearBought(r) {
   else wearSay('No se ha podido completar la compra. No se ha desbloqueado nada; si se te ha cobrado, escríbenos.', true);
 }
 function paintWear(scroll) {
-  const id = collSel, puesto = petCare(id).ropa[wearTab] || '', cur = wearTry[wearTab] || puesto, lleva = k => wearTry[k] || petCare(id).ropa[k], t = $('wearItems');
+  const id = collSel, puesto = petCare(id).ropa[wearTab] || '', no = wearNo && wearNo.pet === id && wearNo.tab === wearTab ? wearNo.item : '', cur = no || wearTry[wearTab] || puesto, lleva = k => wearTry[k] || petCare(id).ropa[k], t = $('wearItems');
   $('wearTabs').innerHTML = WEAR_TABS.map(([k, n]) => `<button type="button" role="tab" data-k="${k}" class="${k === wearTab ? 'on' : ''}" aria-selected="${k === wearTab}">${n}${lleva(k) ? '<i></i>' : ''}</button>`).join('');
-  const key = wearTab + (isLegacy() ? '|l' : '');
+  const key = wearTab + (isLegacy() ? '|l' : '') + '|' + id;
   if (t.dataset.key !== key) {                                       // las fichas solo se rehacen al cambiar de pestaña: así el carrusel no salta
     t.dataset.key = key; scroll = scroll || 'auto';
     t.innerHTML = `<button type="button" role="option" data-i="" aria-label="Nada"><span class="none"></span></button>`
-      + WEAR[wearTab].map(([k, n]) => `<button type="button" role="option" data-i="${k}" class="${wearLocked(wearTab, k) ? 'locked' : ''} cat-${wearCat(wearTab + '_' + k)}" aria-label="${n}${wearCat(wearTab + '_' + k) !== 'basico' ? ', ' + WEAR_CAT_TXT[wearCat(wearTab + '_' + k)] : ''}${wearLocked(wearTab, k) ? ', bloqueado' : ''}"><img src="assets/accesorios/${wearTab}_${k}.png?v=10" alt="" width="76" height="76" draggable="false"></button>`).join('');
+      + WEAR[wearTab].map(([k, n]) => `<button type="button" role="option" data-i="${k}" class="${wearLocked(wearTab, k) ? 'locked' : ''} ${wearApto(id, wearTab + '_' + k) ? '' : 'noapto'} cat-${wearCat(wearTab + '_' + k)}" aria-label="${n}${wearCat(wearTab + '_' + k) !== 'basico' ? ', ' + WEAR_CAT_TXT[wearCat(wearTab + '_' + k)] : ''}${wearApto(id, wearTab + '_' + k) ? (wearLocked(wearTab, k) ? ', bloqueado' : '') : ', no le queda a esta mascota'}"><img src="assets/accesorios/${wearTab}_${k}.png?v=10" alt="" width="76" height="76" draggable="false"></button>`).join('');
   }
   for (const b of t.children) { const k = b.dataset.i; b.classList.toggle('sel', k === cur); b.classList.toggle('worn', !!k && k === puesto && k !== cur); b.setAttribute('aria-selected', k === cur); }
   const nm = $('wearName'), txt = cur ? (WEAR[wearTab].find(x => x[0] === cur) || [0, ''])[1] : 'Nada';
   if (nm.textContent !== txt) { nm.textContent = txt; nm.classList.remove('swap'); void nm.offsetWidth; nm.classList.add('swap'); }
   nm.classList.toggle('locked', wearLocked(wearTab, cur));
   { const cat = cur ? wearCat(wearTab + '_' + cur) : 'basico', w = $('wearCat');
-    w.hidden = cat === 'basico'; w.className = 'wear-cat ' + cat; w.textContent = WEAR_CAT_TXT[cat] || ''; }
-  const lk = wearLocked(wearTab, cur), buy = $('wearBuy');
+    w.hidden = !cur; w.className = 'wear-cat ' + cat; w.textContent = WEAR_CAT_TXT[cat] || ''; }
+  { const st = $('collStage'), box = $('collNoapto');
+    st.classList.toggle('noapto', !!no); box.hidden = !no;
+    if (no) box.innerHTML = `<b>Este accesorio no es apto para ${escapeHtml(petData(id).apodo)}</b>Lo sentimos: no le queda bien a su cuerpo.<span>Pruébalo en otra de tus mascotas.</span>`; }
+  const lk = !no && wearLocked(wearTab, cur), buy = $('wearBuy');
   buy.hidden = !lk;
   if (lk) buy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Desbloquear por ' + wearPrice(wearTab + '_' + cur);
   $('wearNote').textContent = wearSaid || (lk ? 'Te lo estás probando: se queda puesto al desbloquearlo' : Object.keys(wearTry).length ? 'Llevas puesto algo que solo te estás probando' : '');
@@ -2848,6 +3128,11 @@ function paintWear(scroll) {
 // Ponerse (o probarse) un accesorio. «alDeslizar»: lo ha elegido el carrusel al pararse, no hace falta moverlo.
 function wearPick(item, alDeslizar) {
   if (!collSel) return;
+  if (item && !wearApto(collSel, wearTab + '_' + item)) {   // no le queda: se ve borrosa con el aviso, sin ponérselo
+    wearNo = { pet: collSel, tab: wearTab, item }; sound('toque'); buzz(10);
+    return paintWear(alDeslizar ? 0 : 'smooth');
+  }
+  if (wearNo) wearNo = null;
   const antes = wearTry[wearTab] || petCare(collSel).ropa[wearTab] || '';
   if (item === antes) return paintWear(alDeslizar ? 0 : 'smooth');
   if (wearLocked(wearTab, item)) {                        // bloqueado: se lo prueba aquí, sin guardarlo
@@ -2860,7 +3145,7 @@ function wearPick(item, alDeslizar) {
   if (item) pv.enter = 0.55;                              // un pequeño rebote al ponérselo
   paintWear(alDeslizar ? 0 : 'smooth');
 }
-$('wearTabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === wearTab) return; wearTab = b.dataset.k; paintWear('auto'); sound('toque'); };
+$('wearTabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === wearTab) return; wearTab = b.dataset.k; wearNo = null; paintWear('auto'); sound('toque'); };
 $('wearItems').onclick = e => { const b = e.target.closest('button'); if (b && !wearDragged) wearPick(b.dataset.i); };
 {
   const t = $('wearItems'); let down = null, timer = 0;
@@ -3024,7 +3309,7 @@ saveAj(); extrasOn = true; careTick();
 requestAnimationFrame(frame);
 // depuración: abre la página con ?debug y llama a __canelita.sim('vuelta', 2.2) para ver un instante concreto
 let simT = 0;
-window.__canelita = { WEAR, WEAR_FIT, WEAR_ITEM, dress, wearAnchors, MASCOTS, get wearMain() { return wearMain; }, wearChanged, petCare, pv, alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get lidRest() { return lidRest; }, set rolPrueba(v) { if (cuenta && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cuenta.rol = v; }, get lidClosed() { return LID_CLOSED; }, get step() { return action && action.getClip().name; },
+window.__canelita = { WEAR, WEAR_FIT, WEAR_ITEM, WEAR_NO, wearPick, dress, wearAnchors, MASCOTS, get wearMain() { return wearMain; }, wearChanged, petCare, pv, alerta(key, reading, mode = 'libre') { const m = source.mode; source.mode = mode; try { afterPaint(key, reading); } finally { source.mode = m; } return { ...al, visible: !$('alertBar').hidden, titulo: $('alertTitle').textContent, texto: $('alertText').textContent }; }, get aj() { return aj; }, THREE, scene, camera, pet, get bone() { return bone; }, sh, renderer, loadMascot, get mascot() { return mascotId; }, loaded: () => loaded, get lid() { return lid; }, get lidRest() { return lidRest; }, set rolPrueba(v) { if (cuenta && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cuenta.rol = v; }, get lidClosed() { return LID_CLOSED; }, get step() { return action && action.getClip().name; },
   sim(name, secs) { if (preview !== name) { preview = name; curName = null; } previewHold = true; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return name + ' · ' + (action ? action.getClip().name : '') + (queue.length ? ' (transición)' : ''); },
   run(secs) { const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return (preview ? 'a mano: ' : 'auto: ') + curName + ' · ' + (action ? action.getClip().name : ''); },
   auto(secs) { preview = null; previewHold = false; const end = simT + secs * 1000; while (simT < end) { simT += 1000 / 60; tick(simT); } return curName + ' · ' + (action ? action.getClip().name : ''); } };

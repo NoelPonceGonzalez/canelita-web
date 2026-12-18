@@ -19,3 +19,6 @@ blender/hecho/
 blender/salida/
 *.blend
 *.blend1
+
+# modelos Pro en prueba (solo en local; no subir hasta darlos por buenos)
+cliente/assets/_prueba/
